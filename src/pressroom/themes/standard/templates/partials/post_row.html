@@ -1,0 +1,7 @@
+{#- One line in a dated list: title left, date right. Expects `p`. -#}
+<div class="postRow">
+    <div class="postMeta postTitle"><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a></div>
+    <div class="postMeta postDate">
+        {% if p.date %}<time datetime="{{ p.date|iso_date }}">{{ p.date|date_long }}</time>{% endif %}
+    </div>
+</div>

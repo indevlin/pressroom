@@ -1,0 +1,19 @@
+{#- One term's page. Catalog items show as cards (software under the filter
+    row); everything else as dated rows. -#}
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><span class="title">{{ page.term }}</span></div>
+  <hr/>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% set catalog = page.pages|selectattr("origin", "equalto", "catalog")|list %}
+  {% if catalog %}
+  {% include "catalog/term_cards.html" ignore missing %}
+  {% endif %}
+  {% set others = page.pages|rejectattr("origin", "equalto", "catalog")|list %}
+  {% if others %}
+  {% if catalog %}<h2 class="catalog-group">Also tagged</h2>{% endif %}
+  {% for p in others|by_date %}{% include "partials/post_row.html" %}{% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

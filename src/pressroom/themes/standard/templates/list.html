@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><span class="title">{{ page.title|markdownify }}</span></div>
+  <hr/>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% for p in page.regular_pages|by_date %}
+  {% include "partials/post_row.html" %}
+  {% else %}
+  <p class="empty-state">Nothing here yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

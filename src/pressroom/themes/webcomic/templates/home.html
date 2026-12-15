@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+{% set episodes = site.ordered('comic') %}
+{% if episodes %}
+{% with episode = episodes[-1] %}{% include "partials/episode.html" %}{% endwith %}
+{% else %}
+<div class="plain">
+  <h1>{{ site.title }}</h1>
+  {% set due = site.next_in('comic') %}
+  <p>The first episode is on its way{% if due %}: {{ due|date_long }}{% endif %}.</p>
+</div>
+{% endif %}
+{% if page.content %}<div class="plain prose">{{ page.content|safe }}</div>{% endif %}
+{% endblock %}

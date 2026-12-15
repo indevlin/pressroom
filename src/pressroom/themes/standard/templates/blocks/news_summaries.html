@@ -1,0 +1,12 @@
+{#- The latest two news posts with their summaries. -#}
+<div class="article-meta"><span class="title">Recent News</span></div>
+{% for p in site.regular_pages('news')[:2] %}
+<hr/>
+<div class="postRow">
+  <div class="postMeta postTitle"><a href="{{ p.url|rel_url }}">{{ p.title }}</a></div>
+  <div class="postMeta postDate">{% if p.date %}Posted <time class="date" datetime="{{ p.date|iso_date }}">{{ p.date|date_long }}</time>{% endif %}</div>
+</div>
+<div class="article summary" style="text-indent:3em">{{ p.summary|safe }}</div>
+<div class="alignRight"><a href="{{ p.url|rel_url }}">Full Story</a></div>
+{% endfor %}
+<hr/>

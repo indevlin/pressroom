@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+{% set face = (page.params.portrait or [{}])[0] %}
+{% set src = page.asset(face.src if face is mapping else face) %}
+<div class="plain person">
+  {% if src %}{% set sizes = src|srcset %}<img class="portrait" src="{{ src|rel_url }}"{% if sizes %} srcset="{{ sizes }}" sizes="(min-width: 900px) 420px, 92vw"{% endif %} alt="{{ face.alt if face is mapping else '' }}">{% endif %}
+  <div>
+    <h1>{{ page.title }}</h1>
+    {% if page.params.role %}<p class="byline">{{ page.params.role }}</p>{% endif %}
+    <div class="prose">{{ page.content|safe }}</div>
+  </div>
+</div>
+{% set term = site.get_page('characters/' ~ page.title|urlize) %}
+{% if term and term.pages %}
+<div class="plain">
+  <h2>Appears in</h2>
+  <ol class="entries" reversed>{% for p in term.pages|by_date %}{% include "partials/entry.html" %}{% endfor %}</ol>
+</div>
+{% endif %}
+{% endblock %}

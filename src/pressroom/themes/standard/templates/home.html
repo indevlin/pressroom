@@ -1,0 +1,11 @@
+{#- The home page: the blocks site.toml lists under `home`, in order. Each is
+    templates/blocks/<name>.html from the theme or a plugin. -#}
+{% extends "base.html" %}
+{% block main %}
+{% set blocks = site.config.home or site.default_home %}
+<div class="container">
+{% for name in blocks %}
+  {% include "blocks/" ~ name ~ ".html" ignore missing %}
+{% endfor %}
+</div>
+{% endblock %}

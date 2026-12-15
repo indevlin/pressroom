@@ -1,0 +1,38 @@
+{#- One episode: controls, panels, controls, notes. Expects `episode`. -#}
+<article class="episode">
+  <div class="stage">
+    {% with where = 'above' %}{% include "partials/controls.html" %}{% endwith %}
+    <div class="panels">
+      {% for panel in episode.params.panels or [] %}
+      {% set src = episode.asset(panel.src if panel is mapping else panel) %}
+      {% set alt = panel.alt if panel is mapping else '' %}
+      {% if src.lower().endswith(('.mp4', '.webm', '.mov')) %}
+      <video controls playsinline preload="metadata"{% if panel.poster %} poster="{{ episode.asset(panel.poster)|rel_url }}"{% endif %}{% if alt %} aria-label="{{ alt }}"{% endif %}>
+        <source src="{{ src|rel_url }}" type="video/{{ 'webm' if src.lower().endswith('.webm') else 'mp4' }}">
+        {% if panel.captions %}<track kind="captions" src="{{ episode.asset(panel.captions)|rel_url }}" srclang="en" label="English">{% endif %}
+        <a href="{{ src|rel_url }}">Download the video</a>
+      </video>
+      {% else %}
+      {% set sizes = src|srcset %}
+      <img src="{{ src|rel_url }}"{% if sizes %} srcset="{{ sizes }}" sizes="(min-width: 1200px) 1200px, 100vw"{% endif %} alt="{{ alt }}"{% if panel.title %} title="{{ panel.title }}"{% endif %}{% if not loop.first %} loading="lazy"{% endif %}>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% with where = 'below' %}{% include "partials/controls.html" %}{% endwith %}
+  </div>
+  <div class="about-episode">
+    <div class="notes">
+      <h1><a href="{{ episode.url|rel_url }}">{{ episode.title }}</a></h1>
+      <p class="byline">Episode {{ episode.params.episode or episode.number }}{% if episode.date %}, <time datetime="{{ episode.date|iso_date }}">{{ episode.date|date_long }}</time>{% endif %}</p>
+      {% if episode.scheduled %}<p class="badge">Not live until {{ episode.scheduled.strftime('%A %d %B %Y, %H:%M') }}</p>{% endif %}
+      <div class="prose">{{ episode.content|rebase(episode.path) }}</div>
+      {% if episode.params.transcript %}
+      <details class="transcript">
+        <summary>Transcript</summary>
+        <div class="prose">{{ episode.params.transcript|markdown }}</div>
+      </details>
+      {% endif %}
+    </div>
+    {% include "partials/facts.html" %}
+  </div>
+</article>

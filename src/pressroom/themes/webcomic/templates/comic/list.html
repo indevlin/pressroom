@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="plain">
+  <h1>{{ page.title }}</h1>
+  {% if page.content %}<div class="prose">{{ page.content|safe }}</div>{% endif %}
+  {% set due = site.next_in('comic') %}
+  {% if due %}<p class="byline">Next episode: {{ due|date_long }}</p>{% endif %}
+  {% for group in site.ordered('comic')|reverse|groupby_run('storyline') %}
+  {% if group.name %}<h2>{{ group.name }}</h2>{% endif %}
+  <ol class="entries" reversed>
+    {% for p in group.pages %}{% include "partials/entry.html" %}{% endfor %}
+  </ol>
+  {% else %}
+  <p>No episodes yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

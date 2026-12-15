@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  {% include "partials/breadcrumbs.html" %}
+  <div class="article-meta">
+    {% if page.date %}<time class="inlineRight margin-half" datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time>{% endif %}
+    <span class="title">{{ page.title|markdownify }}</span><br/>
+    {{ page.params.author or site.config.author }}
+    <br/><br/>
+    {% with taxonomy = "tags" %}{% include "partials/terms.html" %}{% endwith %}
+  </div>
+  <hr/>
+</div>
+<div class="article">{{ page.content|safe }}</div>
+{% endblock %}

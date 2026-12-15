@@ -1,0 +1,17 @@
+{#- {{< business >}}: the contact details from business.toml, then social links.
+    label="Publisher" renames the first row; social="github,etsy" picks links. -#}
+{%- set names = {"github": "GitHub", "gitlab": "GitLab", "youtube": "YouTube", "linkedin": "LinkedIn",
+    "tiktok": "TikTok", "x": "X", "bluesky": "Bluesky", "etsy": "Etsy", "instagram": "Instagram",
+    "facebook": "Facebook", "mastodon": "Mastodon", "discord": "Discord", "kofi": "Ko-fi", "ko-fi": "Ko-fi"} -%}
+{%- set b = site.business -%}
+{%- set keys = (kw.social.split(',')|map('trim')|list) if kw.social else (site.social.keys()|list) -%}
+<dl class="business-card">
+  {% if b.legal_name or b.name %}<dt>{{ kw.label or "Business" }}</dt><dd>{{ b.legal_name or b.name }}</dd>{% endif %}
+  {% if b.email %}<dt>Email</dt><dd><a href="mailto:{{ b.email }}">{{ b.email }}</a></dd>{% endif %}
+  {% if b.phone %}<dt>Phone</dt><dd><a href="tel:{{ b.phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}">{{ b.phone }}</a></dd>{% endif %}
+  {% if b.address %}<dt>Address</dt><dd>{{ b.address|trim|e|replace('\n', '<br>'|safe) }}</dd>{% endif %}
+  {% if b.hours %}<dt>Hours</dt><dd>{{ b.hours }}</dd>{% endif %}
+  {% for k in keys %}{% set url = site.social.get(k) %}{% if url %}
+  <dt>{{ names.get(k|lower, k|humanize) }}</dt><dd><a href="{{ url }}" rel="noopener">{{ url|replace('https://', '')|replace('www.', '')|trim('/') }}</a></dd>
+  {% endif %}{% endfor %}
+</dl>

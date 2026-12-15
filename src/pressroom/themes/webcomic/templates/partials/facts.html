@@ -1,0 +1,21 @@
+{#- Front matter shown beside an episode: site.toml [[params.facts]] key, label. A key that is
+    also a taxonomy links to its terms. Expects `episode`. -#}
+{% set rows = [] %}
+{% for f in site.params.facts or [{'key': 'storyline', 'label': 'Storyline'}, {'key': 'characters', 'label': 'Characters'}] %}
+{% set value = episode.params.get(f.key) %}
+{% if value %}{% set _ = rows.append((f, value)) %}{% endif %}
+{% endfor %}
+{% if rows %}
+<dl class="facts">
+  {% for f, value in rows %}
+  {% set terms = episode.get_terms(site.plural(f.key)) %}
+  <div><dt>{{ f.label }}</dt><dd>
+    {%- if terms %}{% for t in terms %}<a href="{{ t.url|rel_url }}">{{ t.term }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+    {%- elif value is string %}{{ value }}
+    {%- elif value.year is defined %}{{ value|date_long }}
+    {%- elif value is iterable %}{{ value|join(', ') }}
+    {%- else %}{{ value }}{% endif -%}
+  </dd></div>
+  {% endfor %}
+</dl>
+{% endif %}

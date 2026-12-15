@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pressroom"
+dynamic = ["version"]
+description = "Static sites with themes, categories and scheduled publishing, and the client that runs them"
+readme = "README.md"
+license = { text = "Proprietary" }
+requires-python = ">=3.11"
+authors = [{ name = "Indevlin, LLC" }]
+dependencies = [
+    "PyYAML>=6.0",
+    "Jinja2>=3.1",
+    "markdown-it-py>=3.0",
+    "mdit-py-plugins>=0.4",
+    "Pillow>=10.0",
+    "tzdata; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+tui = ["textual>=0.80"]
+
+[project.scripts]
+pressroom = "pressroom.admin.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pressroom = ["assets/**/*", "themes/**/*", "host/*"]
+
+[tool.setuptools.dynamic]
+version = { file = "version" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 150
+
+[tool.ruff.format]
+quote-style = "single"

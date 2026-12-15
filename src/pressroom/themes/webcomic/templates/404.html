@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Page not found | {{ site.title }}{% endblock %}
+{% block main %}
+<div class="plain">
+  <h1>Page not found</h1>
+  <p>There is nothing at this address. <a href="{{ '/'|rel_url }}">Read the latest episode</a> or <a href="{{ '/comic/'|rel_url }}">look through the archive</a>.</p>
+</div>
+{% endblock %}

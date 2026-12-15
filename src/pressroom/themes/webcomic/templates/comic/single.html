@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block head %}
+{% if page.prev %}<link rel="prev" href="{{ page.prev.url|rel_url }}">{% endif %}
+{% if page.next %}<link rel="next" href="{{ page.next.url|rel_url }}">{% endif %}
+{% endblock %}
+{% block main %}
+{% with episode = page %}{% include "partials/episode.html" %}{% endwith %}
+{% endblock %}

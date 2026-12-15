@@ -1,0 +1,151 @@
+/* webcomic theme. A site changes the look from /res/site.css by setting these variables. */
+:root {
+  --ground: #20262b;
+  --stage: #15191d;
+  --ink: #edf0f1;
+  --muted: #a7b1b6;
+  --line: #3b454c;
+  --accent: #ffc45c;
+  --font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: var(--font-text);
+  --page: 1200px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1.125rem/1.55 var(--font-text);
+}
+
+img, video { display: block; max-width: 100%; height: auto; }
+
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 1.4rem + 2vw, 2.75rem); margin: 0 0 0.5rem; }
+h2 { font-size: 1.6rem; margin: 2.5rem 0 1rem; }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 2; background: var(--stage); padding: 0.5rem 1rem; }
+
+/* header and menu */
+.masthead { padding: 2rem var(--gutter) 1rem; }
+.site-title { font: 700 clamp(2rem, 6vw, 3.5rem)/1 var(--font-head); color: var(--ink); text-decoration: none; }
+.tagline { margin: 0.5rem 0 0; color: var(--muted); }
+
+.menu ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 calc(var(--gutter) - 0.75rem);
+}
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 700;
+  text-decoration: none;
+}
+.menu a:hover { color: var(--accent); }
+.menu a[aria-current] { color: var(--accent); }
+.menu-feed { margin-left: auto; }
+
+/* the comic */
+.stage { background: var(--stage); }
+.panels { max-width: var(--page); margin: 0 auto; display: grid; gap: 0.75rem; justify-items: center; }
+.panels video { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  max-width: var(--page);
+  margin: 0 auto;
+}
+.controls > * {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 0.7rem + 1vw, 1.2rem);
+  text-decoration: none;
+}
+.controls a:hover { background: var(--accent); color: var(--stage); }
+.controls [aria-disabled] { color: var(--muted); opacity: 0.55; }
+
+.about-episode {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 3rem;
+  display: grid;
+  gap: 2rem 4rem;
+}
+.about-episode h1 a { color: inherit; text-decoration: none; }
+.about-episode h1 a:hover { color: var(--accent); }
+
+.prose { max-width: 68ch; overflow-wrap: break-word; }
+.prose > :first-child { margin-top: 0; }
+.prose blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 4px solid var(--line); }
+.byline { color: var(--muted); margin: 0 0 1.25rem; }
+.badge { display: inline-block; background: var(--accent); color: var(--stage); padding: 0.2rem 0.75rem; font-weight: 700; }
+
+.facts { margin: 0; align-self: start; }
+.facts div { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.facts dt { color: var(--muted); font-size: 0.95rem; }
+.facts dd { margin: 0; }
+
+.transcript { margin-top: 1.5rem; max-width: 68ch; }
+.transcript summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; min-height: 2.75rem; align-content: center; }
+
+/* other pages */
+.plain { max-width: var(--page); margin: 0 auto; padding: 2.5rem var(--gutter); }
+.plain + .plain { padding-top: 0; }
+.links { list-style: none; padding: 0; }
+.links li { padding: 0.5rem 0; }
+
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.entry a { display: grid; grid-template-columns: minmax(7rem, 15rem) 1fr; gap: 1.25rem; align-items: center; color: inherit; text-decoration: none; }
+.thumb { aspect-ratio: 16 / 9; background: var(--stage); overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.entry-text { display: grid; gap: 0.1rem; color: var(--muted); }
+.entry-text strong { font: 700 1.35rem/1.2 var(--font-head); color: var(--ink); }
+.entry a:hover strong { color: var(--accent); }
+
+.cast { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: 2.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.cast img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 0.75rem; }
+.cast a { color: inherit; text-decoration: none; }
+.cast strong { font: 700 1.45rem/1.2 var(--font-head); display: block; }
+.cast a:hover strong { color: var(--accent); }
+.person { display: grid; gap: 2rem; }
+.portrait { width: 100%; }
+
+footer { max-width: var(--page); margin: 0 auto; padding: 2rem var(--gutter) 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.975rem; }
+footer p { margin: 0 0 0.75rem; max-width: 85ch; }
+
+@media (max-width: 480px) {
+  .menu ul { padding: 0 calc(var(--gutter) - 0.5rem); }
+  .menu a { padding: 0 0.5rem; }
+}
+
+@media (min-width: 900px) {
+  .about-episode { grid-template-columns: minmax(0, 1fr) 19rem; }
+  .person { grid-template-columns: 26rem 1fr; gap: 3.5rem; }
+}
+
+@media print {
+  .menu, .controls { display: none; }
+}

@@ -1,0 +1,324 @@
+"""Operations shared by the command line and the full-screen interface."""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from .. import schedule
+from ..build import Builder
+from ..content import Page, load_content, urlize
+from ..deploy import Copy, Server, Status, push, server_for
+from ..docfile import DocFile
+from ..preview import Preview
+from . import types as types_mod
+from .config import Config
+
+VIDEO = ('.mp4', '.webm', '.mov')
+IMAGE = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.svg')
+
+
+class OpError(Exception):
+    pass
+
+
+@dataclass
+class Item:
+    """One content file as the lists show it."""
+
+    page: Page
+    slug: str
+    section: str
+    title: str
+    state: str  # live | scheduled | waiting | draft | expired
+    publish: Optional[dt.datetime]
+    order: Any = None
+
+    @property
+    def path(self) -> Path:
+        return self.page.source
+
+
+class Ops:
+    def __init__(self, name: str, project, cfg: Config):
+        self.name, self.project, self.cfg = name, project, cfg
+        self.reload()
+        self._preview: Optional[Preview] = None
+
+    def reload(self) -> None:
+        self.site = self.project.config()
+        self.tz = schedule.zone(self.site.timezone)
+        self.types = types_mod.load(self.project, self.site)
+
+    @property
+    def content(self) -> Path:
+        return self.project.site_dir / 'content'
+
+    def now(self) -> dt.datetime:
+        return dt.datetime.now(dt.timezone.utc)
+
+    # ── content ────────────────────────────────────────────────────────────────────────────
+
+    def items(self, section: Optional[str] = None) -> list[Item]:
+        now, out = self.now(), []
+        for p in load_content(self.content)[0]:
+            if p.kind != 'page' or (section is not None and p.section != section):
+                continue
+            try:
+                start, end = schedule.page_times(p, self.tz)
+            except schedule.ScheduleError as exc:
+                raise OpError(f'{p.source}: {exc}') from exc
+            settings = self.site.sections.get(p.section, {})
+            if p.draft:
+                state = 'draft'
+            elif start is None and settings.get('cadence'):
+                state = 'waiting'
+            elif start and start > now:
+                state = 'scheduled'
+            elif end and end <= now:
+                state = 'expired'
+            else:
+                state = 'live'
+            name = p.source.parent.name if p.source.stem == 'index' else p.source.stem
+            out.append(Item(p, name, p.section, p.title, state, start, p.params.get(settings.get('sequence', ''))))
+        floor = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+        out.sort(key=lambda i: (i.section, i.order if isinstance(i.order, (int, float)) else 0, i.publish or floor, i.title))
+        return out
+
+    def find(self, which: str) -> Item:
+        """By file name, path, title, or sequence number."""
+        items = self.items()
+        wanted = which.strip().strip('/')
+        for test in (
+            lambda i: i.slug == wanted or i.page.path.strip('/') == wanted,
+            lambda i: i.order is not None and str(i.order) == wanted,
+            lambda i: i.title.lower() == wanted.lower(),
+            lambda i: wanted.lower() in i.slug.lower(),
+        ):
+            hits = [i for i in items if test(i)]
+            if len(hits) == 1:
+                return hits[0]
+            if hits:
+                raise OpError(f'{which!r} matches several: {", ".join(i.slug for i in hits[:6])}')
+        raise OpError(f'no page matches {which!r}')
+
+    def next_number(self, ctype: types_mod.ContentType) -> int:
+        key = ctype.sequence.key
+        used = [p.params.get(key) for p in load_content(self.content)[0] if p.section == ctype.section]
+        return int(max([u for u in used if isinstance(u, (int, float))], default=0)) + 1
+
+    def new(
+        self, type_id: str, title: str, values: Optional[dict[str, str]] = None, media: tuple = (), publish: str = '', draft: bool = False
+    ) -> Path:
+        ctype = self.types.get(type_id)
+        if ctype is None:
+            raise OpError(f'no content type {type_id!r}; this site has {", ".join(self.types)}')
+        slug = urlize(re.sub(r'[^\w\s-]', '', title)) or 'untitled'
+        try:
+            given = {k: types_mod.convert(ctype.field(k), v) for k, v in (values or {}).items()}
+        except ValueError as exc:
+            raise OpError(str(exc)) from exc
+        when = self.parse_when(publish) if publish else None
+        cadence = self.site.sections.get(ctype.section, {}).get('cadence')
+        if when is None and ctype.section and not cadence:
+            when = self.now().astimezone(self.tz)
+        today = self.now().astimezone(self.tz).date()
+        data: dict[str, Any] = {'title': title}
+        if when:
+            data['publish'] = schedule.stamp(when)
+        for f in ctype.fields:
+            if f.key in given:
+                data[f.key] = given.pop(f.key)
+            elif f.kind == 'sequence':
+                data[f.key] = self.next_number(ctype)
+            elif f.kind == 'media':
+                data[f.key] = []
+            elif isinstance(f.default, str) and '{date' in f.default and when is None:
+                data[f.key] = ''
+            else:
+                value = types_mod.expand(f.default, today, when.date() if when else today)
+                data[f.key] = value if value is not None else ([] if f.kind == 'list' else '')
+        data.update(given)
+        if draft or ctype.draft:
+            data['draft'] = True
+        try:
+            name = ctype.name.format(**{**{k: v for k, v in data.items() if v not in ('', [])}, 'slug': slug})
+        except (KeyError, ValueError) as exc:
+            raise OpError(f'type {type_id}: cannot make a name from {ctype.name!r}: {exc}') from exc
+        folder = self.content / ctype.section
+        path = folder / name / 'index.md' if ctype.bundle else folder / f'{name}.md'
+        if path.exists() or (ctype.bundle and path.parent.exists()):
+            raise OpError(f'{path.relative_to(self.content)} exists')
+        DocFile(path, data, ctype.body).write()
+        if media:
+            try:
+                self.add_media(path, media)
+            except OpError:
+                shutil.rmtree(path.parent) if ctype.bundle else path.unlink()
+                raise
+        return path
+
+    def type_of(self, page: Page) -> Optional[types_mod.ContentType]:
+        wanted = page.params.get('type')
+        if wanted in self.types:
+            return self.types[wanted]
+        return next((t for t in self.types.values() if t.section and t.section == page.section), None)
+
+    def add_media(self, path: Path, files) -> list[str]:
+        """Copies files in beside a bundle's index.md and lists them in its media field."""
+        doc = DocFile.read(path)
+        if path.stem != 'index':
+            raise OpError(f'{path.name} is a single file; only a page with its own folder holds media')
+        page = next((p for p in load_content(self.content)[0] if p.source == path), None)
+        ctype = self.type_of(page) if page else None
+        added = []
+        for src in (Path(f).expanduser() for f in files):
+            if not src.is_file():
+                raise OpError(f'{src} not found')
+            if src.suffix.lower() not in VIDEO + IMAGE:
+                raise OpError(f'{src.name}: not an image or a video')
+            name = re.sub(r'[^\w.-]+', '-', src.name)
+            if src.resolve() != (path.parent / name).resolve():
+                shutil.copy2(src, path.parent / name)
+            added.append(name)
+        if ctype and ctype.media:
+            listed = doc.data.get(ctype.media.key) or []
+            have = {m.get('src') if isinstance(m, dict) else m for m in listed}
+            doc.data[ctype.media.key] = listed + [{'src': n, 'alt': ''} for n in added if n not in have]
+            doc.write()
+        return added
+
+    def set_key(self, path: Path, key: str, value: Any) -> None:
+        """Changes one front matter line and leaves the rest of the file alone."""
+        text = path.read_text(encoding='utf-8')
+        m = re.match(r'^---[ \t]*\r?\n(.*?\r?\n)---[ \t]*(?:\r?\n|$)', text, re.S)
+        if not m:
+            raise OpError(f'{path}: no front matter')
+        head = m.group(1)
+        line = re.compile(rf'^{re.escape(key)}:.*\n(?:[ \t]+.*\n)*', re.M)
+        if value is None:
+            head = line.sub('', head)
+        else:
+            text_value = str(value).lower() if isinstance(value, bool) else str(value)
+            new = f'{key}: {text_value}\n'
+            head = line.sub(lambda _: new, head, count=1) if line.search(head) else head + new
+        path.write_text(text[: m.start(1)] + head + text[m.end(1) :], encoding='utf-8')
+
+    # ── schedule ───────────────────────────────────────────────────────────────────────────
+
+    def parse_when(self, text: str) -> dt.datetime:
+        if text.strip().lower() == 'now':
+            return self.now().astimezone(self.tz)
+        try:
+            when = schedule.moment(text, self.tz)
+        except schedule.ScheduleError as exc:
+            raise OpError(str(exc)) from exc
+        return when.astimezone(self.tz)
+
+    def schedule(self, item: Item, when: dt.datetime) -> None:
+        self.set_key(item.path, 'publish', schedule.stamp(when))
+        if item.page.draft:
+            self.set_key(item.path, 'draft', None)
+        self.fill_dates(item.path, when)
+
+    def fill_dates(self, path: Path, when: dt.datetime) -> None:
+        """Fills empty fields whose default depends on the publish day."""
+        page = next((p for p in load_content(self.content)[0] if p.source == path), None)
+        ctype = self.type_of(page) if page else None
+        for f in ctype.fields if ctype else []:
+            if isinstance(f.default, str) and '{date' in f.default and page.params.get(f.key) in (None, ''):
+                self.set_key(path, f.key, types_mod.expand(f.default, self.now().date(), when.date()))
+
+    def hold(self, item: Item, on: bool = True) -> None:
+        self.set_key(item.path, 'draft', True if on else None)
+
+    def queue_plan(self, section: Optional[str] = None, after: Optional[dt.datetime] = None) -> list[tuple[Item, dt.datetime]]:
+        """Times for pages waiting for one, in sequence order, after everything already scheduled."""
+        plan = []
+        for name, settings in self.site.sections.items():
+            cadence = settings.get('cadence')
+            if not cadence or (section and name != section):
+                continue
+            items = self.items(name)
+            taken = [i.publish for i in items if i.publish and i.state != 'draft']
+            start = max([self.now(), *taken, *([after] if after else [])])
+            try:
+                free = schedule.slots(cadence, start, self.tz)
+                plan += [(i, next(free)) for i in items if i.state == 'waiting']
+            except schedule.ScheduleError as exc:
+                raise OpError(f'[sections.{name}] {exc}') from exc
+        return plan
+
+    # ── checks ─────────────────────────────────────────────────────────────────────────────
+
+    def check(self) -> list[str]:
+        problems = []
+        for item in self.items():
+            ctype = self.type_of(item.page)
+            for f in ctype.fields if ctype else []:
+                value = item.page.params.get(f.key)
+                if f.required and value in (None, '', []):
+                    problems.append(f'{item.slug}: {f.label or f.key} is empty')
+                if f.kind == 'media':
+                    for m in value or []:
+                        src = m.get('src') if isinstance(m, dict) else m
+                        if not src:
+                            problems.append(f'{item.slug}: a {f.key} entry has no src')
+                        elif '/' not in str(src) and src not in item.page.files:
+                            problems.append(f'{item.slug}: {src} is not in its folder')
+                        if isinstance(m, dict) and not m.get('alt'):
+                            problems.append(f'{item.slug}: {src} has no alt text')
+            if item.state in ('scheduled', 'draft', 'waiting'):
+                text = item.path.read_text(encoding='utf-8')
+                for name in set(re.findall(r'(?<![\w:/])/([\w./-]+\.(?:png|jpe?g|webp|gif|mp4|webm|avif|svg))', text)):
+                    if (self.project.site_dir / 'static' / name).is_file():
+                        problems.append(f'{item.slug}: /{name} is in static/, which is public before the page is')
+        b = Builder(self.project, out=self.project.build_dir / 'check')
+        problems += b.build().warnings
+        return problems
+
+    # ── preview and push ───────────────────────────────────────────────────────────────────
+
+    def preview(self, port: int = 1313) -> str:
+        if self._preview is None:
+            self._preview = Preview(self.project, port=port).start()
+        if self._preview.last_error:
+            raise OpError(f'could not build: {self._preview.last_error}')
+        return self._preview.url
+
+    def stop_preview(self) -> None:
+        if self._preview:
+            self._preview.stop()
+            self._preview = None
+
+    def browse(self, url: str) -> bool:
+        argv = self.cfg.browser_argv(url)
+        if not shutil.which(argv[0]):
+            return False
+        subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+
+    def edit(self, path: Path) -> bool:
+        before = path.read_bytes()
+        subprocess.run(self.cfg.editor_argv(path))
+        return path.read_bytes() != before
+
+    @property
+    def server(self) -> Server:
+        return server_for(self.project)
+
+    def status(self) -> Status:
+        return self.server.status()
+
+    def push(self, log: Callable[[str], None]) -> list[Copy]:
+        return push(self.project, log)
+
+    def git_changes(self) -> Optional[int]:
+        """Uncommitted files in the site's repository, or None outside one."""
+        p = subprocess.run(['git', '-C', str(self.project.root), 'status', '--porcelain'], capture_output=True, text=True)
+        return len(p.stdout.splitlines()) if p.returncode == 0 else None

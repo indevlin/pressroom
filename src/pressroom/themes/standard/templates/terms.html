@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><span class="title">{{ page.title|markdownify }}</span></div>
+  <hr/>
+  <ul>{% for t in page.pages %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a> ({{ t.pages|length }})</li>{% endfor %}</ul>
+</div>
+{% endblock %}

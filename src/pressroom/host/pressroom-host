@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Server side of pressroom. Installed as /usr/local/sbin/pressroom-host by `pressroom server setup`.
+#   pressroom-host begin SITE          make room for a push; prints: ID PREVIOUS
+#   pressroom-host commit SITE ID      switch to an uploaded push
+#   pressroom-host tick                switch every site to the copy due now (cron, each minute)
+#   pressroom-host rollback SITE       go back to the push before this one
+#   pressroom-host status SITE         key=value lines
+#   pressroom-host log SITE [N]
+#
+# ROOT/SITE/pushes/ID/ holds one complete copy of the site per publish time (r0, r1, ...) and
+# `schedule`, one "EPOCH COPY" line each. ROOT/SITE/live is a symlink to the copy being served.
+set -euo pipefail
+ROOT="${PRESSROOM_ROOT:-/srv/pressroom}"
+KEEP="${PRESSROOM_KEEP:-5}"
+
+die() { echo "pressroom-host: $*" >&2; exit 1; }
+
+site_dir() {
+    [[ "${1:-}" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || die "bad site name '${1:-}'"
+    echo "$ROOT/$1"
+}
+
+note() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$2" >> "$1/log"; }
+
+current() { cat "$1/current" 2>/dev/null || true; }
+
+# The copy due now: the last schedule line whose time has passed.
+due() { awk -v now="$(date +%s)" '$1 <= now { c = $2 } END { print c }' "$1/schedule"; }
+
+activate() {
+    local dir="$1" id copy want
+    id=$(current "$dir")
+    [ -n "$id" ] || return 0
+    copy=$(due "$dir/pushes/$id")
+    [ -n "$copy" ] || die "push $id has nothing due"
+    want="pushes/$id/$copy"
+    [ "$(readlink "$dir/live" 2>/dev/null || true)" = "$want" ] && return 0
+    ln -sfn "$want" "$dir/live.new"
+    mv -T "$dir/live.new" "$dir/live"
+    note "$dir" "live $want"
+}
+
+pushes() { find "$1/pushes" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' 2>/dev/null | sort || true; }
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+    begin)
+        dir=$(site_dir "${1:-}")
+        mkdir -p "$dir/pushes"
+        chmod 755 "$ROOT" "$dir" "$dir/pushes"
+        find "$dir/pushes" -mindepth 1 -maxdepth 1 -type d -name '.*' -mmin +1440 -exec rm -rf {} +
+        id=$(date -u +%Y%m%d-%H%M%S)
+        mkdir "$dir/pushes/.$id"
+        echo "$id $(current "$dir")" ;;
+    commit)
+        dir=$(site_dir "${1:-}"); id="${2:-}"
+        [[ "$id" =~ ^[0-9]{8}-[0-9]{6}$ ]] || die "bad push id '$id'"
+        exec 9> "$dir/lock"; flock 9
+        in="$dir/pushes/.$id"
+        [ -s "$in/schedule" ] || die 'the upload has no schedule'
+        while read -r when copy; do
+            [[ "$when" =~ ^[0-9]+$ && "$copy" =~ ^r[0-9]+$ ]] || die "bad schedule line: $when $copy"
+            [ -f "$in/$copy/index.html" ] || die "copy $copy has no index.html"
+        done < "$in/schedule"
+        [ -n "$(due "$in")" ] || die 'nothing in the schedule is due yet'
+        chmod -R u=rwX,go=rX "$in"
+        mv -T "$in" "$dir/pushes/$id"
+        [ -n "$(current "$dir")" ] && current "$dir" > "$dir/previous"
+        echo "$id" > "$dir/current"
+        note "$dir" "push $id"
+        activate "$dir"
+        cur="$id"; prev=$(cat "$dir/previous" 2>/dev/null || true)
+        pushes "$dir" | head -n "-$KEEP" | while read -r old; do
+            [ "$old" = "$cur" ] || [ "$old" = "$prev" ] || rm -rf "${dir:?}/pushes/$old"
+        done
+        echo "live $(readlink "$dir/live")" ;;
+    tick)
+        for dir in "$ROOT"/*/; do
+            dir="${dir%/}"
+            [ -f "$dir/current" ] || continue
+            (exec 9> "$dir/lock"; flock 9; activate "$dir") || true
+        done ;;
+    rollback)
+        dir=$(site_dir "${1:-}")
+        exec 9> "$dir/lock"; flock 9
+        cur=$(current "$dir")
+        prev=$(pushes "$dir" | awk -v c="$cur" '$0 < c { p = $0 } END { print p }')
+        [ -n "$prev" ] || die 'no earlier push is kept'
+        echo "$prev" > "$dir/current"
+        note "$dir" "rollback $cur -> $prev"
+        activate "$dir"
+        echo "live $(readlink "$dir/live")" ;;
+    status)
+        dir=$(site_dir "${1:-}")
+        echo "time=$(date +%s)"
+        echo "current=$(current "$dir")"
+        echo "live=$(readlink "$dir/live" 2>/dev/null || true)"
+        id=$(current "$dir")
+        if [ -n "$id" ]; then awk '{ print "slot=" $1 " " $2 }' "$dir/pushes/$id/schedule"; fi
+        pushes "$dir" | sed 's/^/push=/'
+        if [ -f /etc/cron.d/pressroom ]; then echo 'cron=yes'; else echo 'cron=no'; fi
+        df -P "$dir" 2>/dev/null | awk 'NR == 2 { print "free_kb=" $4 }' || true ;;
+    log)
+        dir=$(site_dir "${1:-}")
+        tail -n "${2:-40}" "$dir/log" 2>/dev/null || echo 'no entries yet' ;;
+    *) sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

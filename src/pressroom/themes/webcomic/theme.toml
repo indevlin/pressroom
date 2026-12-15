@@ -1,0 +1,41 @@
+description = "A comic with the latest episode on the front page, an archive, cast pages and storylines."
+parent = "standard"
+
+[starter]
+menu = [
+  { name = "Latest", url = "/" },
+  { name = "Archive", url = "/comic/" },
+  { name = "Cast", url = "/cast/" },
+  { name = "About", url = "/about/" },
+]
+
+[starter.taxonomies]
+character = "characters"
+storyline = "storylines"
+
+[starter.sections.comic]
+sequence = "episode"
+cadence = { days = ["mon", "thu"], time = "09:00" }
+
+[types.comic]
+label = "Comic"
+section = "comic"
+bundle = true
+name = "{episode:04}-{slug}"
+fields = [
+  { key = "episode", label = "Episode", kind = "sequence" },
+  { key = "panels", label = "Panels", kind = "media", required = true },
+  { key = "storyline", label = "Storyline" },
+  { key = "characters", label = "Characters", kind = "list" },
+  { key = "transcript", label = "Transcript" },
+]
+
+[types.character]
+label = "Cast member"
+section = "cast"
+bundle = true
+name = "{slug}"
+fields = [
+  { key = "role", label = "Role" },
+  { key = "portrait", label = "Portrait", kind = "media" },
+]

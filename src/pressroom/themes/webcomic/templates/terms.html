@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="plain">
+  <h1>{{ page.title }}</h1>
+  <ul class="links">
+    {% for t in page.pages %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a> <span class="byline">{{ t.pages|length }} episode{{ '' if t.pages|length == 1 else 's' }}</span></li>
+    {% else %}<li>Nothing here yet.</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

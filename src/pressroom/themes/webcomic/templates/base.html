@@ -1,0 +1,59 @@
+{#- The page shell. A site replaces partials/masthead.html for its own header, and adds
+    static/res/site.css for its own colours and type. -#}
+{%- set shown = page.term or page.title -%}
+{%- set page_title = site.title if page.is_home else (shown ~ " | " ~ site.title) -%}
+{%- set desc = page.description or (page.summary|plainify) or site.config.description -%}
+{%- set img = page.asset(page.params.image or page.params.thumb) or site.params.image or '' -%}
+<!DOCTYPE html>
+<html lang="{{ site.language or 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title }}{% endblock %}</title>
+  {% if desc %}<meta name="description" content="{{ desc|truncate_text(160) }}">{% endif %}
+  <link rel="canonical" href="{{ page.url|abs_url }}">
+  <link rel="stylesheet" href="{{ '/res/webcomic.css'|rel_url }}">
+  {% if site.file_exists('res/fonts.css') %}<link rel="stylesheet" href="{{ '/res/fonts.css'|rel_url }}">{% endif %}
+  {% if site.file_exists('res/brand.css') %}<link rel="stylesheet" href="{{ '/res/brand.css'|rel_url }}">{% endif %}
+  {% for css in site.css %}<link rel="stylesheet" href="{{ css|rel_url }}">
+  {% endfor %}
+  {% if site.file_exists('res/site.css') %}<link rel="stylesheet" href="{{ '/res/site.css'|rel_url }}">{% endif %}
+  {% if site.file_exists('images/favicon.png') %}<link rel="icon" type="image/png" href="{{ '/images/favicon.png'|rel_url }}">{% endif %}
+  {% if site.file_exists('images/apple-touch-icon.png') %}<link rel="apple-touch-icon" href="{{ '/images/apple-touch-icon.png'|rel_url }}">{% endif %}
+  <link rel="alternate" type="application/rss+xml" href="{{ '/comic/index.xml'|rel_url }}" title="{{ site.title }}">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:title" content="{{ site.title if page.is_home else shown }}">
+  <meta property="og:type" content="{{ 'article' if page.is_page else 'website' }}">
+  <meta property="og:url" content="{{ page.url|abs_url }}">
+  {% if desc %}<meta property="og:description" content="{{ desc|truncate_text(200) }}">{% endif %}
+  {% if img %}<meta property="og:image" content="{{ img|abs_url }}">
+  <meta name="twitter:card" content="summary_large_image">{% endif %}
+  <meta name="generator" content="{{ site.generator }}">
+  {% if site.version %}<meta name="version" content="{{ site.version }}">{% endif %}
+  <script src="{{ '/res/webcomic.js'|rel_url }}" defer></script>
+  {% include "partials/head_extra.html" ignore missing %}
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="masthead">
+    {% include "partials/masthead.html" %}
+  </header>
+  <nav class="menu" aria-label="Site">
+    <ul>
+      {% for item in site.menu %}
+      <li><a href="{{ item.url|rel_url }}"{% if item.url == page.url %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+      {% endfor %}
+      <li class="menu-feed"><a href="{{ '/comic/index.xml'|rel_url }}">{{ glyph('rss') }} RSS</a></li>
+    </ul>
+  </nav>
+  <main id="content">
+    {% block main %}{% endblock %}
+  </main>
+  <footer>
+    {% include "partials/foot_extra.html" ignore missing %}
+    {% if site.config.footer %}<p>{{ site.config.footer|replace('{Year}', site.year|string)|markdownify }}</p>{% endif %}
+    {% if site.config.notice %}<p class="notice">{{ site.config.notice|markdownify }}</p>{% endif %}
+  </footer>
+</body>
+</html>

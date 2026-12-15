@@ -1,0 +1,8 @@
+{#- {{< shot src="/images/x.webp" caption="..." >}}: an image with caption,
+    clickable to full size. alt defaults to the caption; wide=true breaks out
+    to the full page width. -#}
+{%- set src = kw.src -%}{%- set set_ = src|srcset -%}
+<figure class="shot{% if kw.wide == 'true' %} shot-wide{% endif %}">
+  <a href="{{ src|rel_url }}"><img src="{{ src|rel_url }}"{% if set_ %} srcset="{{ set_ }}" sizes="(min-width: 900px) 60vw, 100vw"{% endif %} alt="{{ kw.alt or kw.caption }}" loading="lazy"></a>
+  {%- if kw.caption %}<figcaption>{{ kw.caption|markdownify }}</figcaption>{% endif %}
+</figure>

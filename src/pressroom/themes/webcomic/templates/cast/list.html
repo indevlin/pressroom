@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="plain">
+  <h1>{{ page.title }}</h1>
+  {% if page.content %}<div class="prose">{{ page.content|safe }}</div>{% endif %}
+  <ul class="cast">
+    {% for p in page.regular_pages %}
+    {% set face = (p.params.portrait or [{}])[0] %}
+    {% set src = p.asset(face.src if face is mapping else face) %}
+    <li>
+      <a href="{{ p.url|rel_url }}">
+        {% if src %}{% set sizes = src|srcset %}<img src="{{ src|rel_url }}"{% if sizes %} srcset="{{ sizes }}" sizes="(min-width: 700px) 330px, 92vw"{% endif %} alt="{{ face.alt if face is mapping else '' }}" loading="lazy">{% endif %}
+        <strong>{{ p.title }}</strong>
+      </a>
+      {% if p.params.role %}<span class="byline">{{ p.params.role }}</span>{% endif %}
+      <div class="prose">{{ p.summary|safe }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

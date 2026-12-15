@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="plain">
+  <h1>{{ page.title }}</h1>
+  {% if page.content %}<div class="prose">{{ page.content|safe }}</div>{% endif %}
+  <ul class="links">
+    {% for p in page.regular_pages|by_date %}
+    <li><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a>{% if p.date %} <span class="byline">{{ p.date|date_long }}</span>{% endif %}</li>
+    {% else %}
+    <li>Nothing here yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

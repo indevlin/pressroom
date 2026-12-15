@@ -1,0 +1,12 @@
+{#- First, Previous, Random, Next, Latest. Expects `episode` and `where` ("above" or "below"). -#}
+{%- macro step(label, target, rel) -%}
+{% if target and target is not sameas episode %}<a href="{{ target.url|rel_url }}"{% if rel %} rel="{{ rel }}"{% endif %}>{{ label }}</a>
+{%- else %}<span aria-disabled="true">{{ label }}</span>{% endif %}
+{%- endmacro -%}
+<nav class="controls" aria-label="Episodes, {{ where }} the comic">
+  {{ step('First', episode.first, '') }}
+  {{ step('Previous', episode.prev, 'prev') }}
+  {% if episode.last and episode.last.number > 2 %}<a href="{{ '/comic/'|rel_url }}" data-random="{{ '/comic/pages.json'|rel_url }}">Random</a>{% else %}<span aria-disabled="true">Random</span>{% endif %}
+  {{ step('Next', episode.next, 'next') }}
+  {{ step('Latest', episode.last, '') }}
+</nav>

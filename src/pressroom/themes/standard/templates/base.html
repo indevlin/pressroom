@@ -1,0 +1,69 @@
+{#- The page shell. Blocks: title, head, main. Site additions go in the site's
+    templates/partials/head_extra.html and foot_extra.html. -#}
+{%- set page_title = site.title if page.is_home else ((page.term or page.title) ~ " | " ~ site.title) -%}
+{%- set desc = page.description or (page.summary|plainify) or site.config.description -%}
+<!DOCTYPE html>
+<html lang="{{ site.language or 'en' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ page_title }}{% endblock %}</title>
+    {% if desc %}<meta name="description" content="{{ desc|truncate_text(160) }}">{% endif %}
+    {% if site.config.analytics_id and not site.preview %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ site.config.analytics_id }}"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ site.config.analytics_id }}');</script>
+    {% endif %}
+    <link rel="stylesheet" href="{{ '/res/default.css'|rel_url }}" />
+    {% if site.file_exists('res/fonts.css') %}<link rel="stylesheet" href="{{ '/res/fonts.css'|rel_url }}" />{% endif %}
+    {% if site.file_exists('res/brand.css') %}<link rel="stylesheet" href="{{ '/res/brand.css'|rel_url }}" />{% endif %}
+    {% for css in site.css %}<link rel="stylesheet" href="{{ css|rel_url }}" />
+    {% endfor %}
+    {%- set img = (page.params.listing.images[0] if page.params.listing and page.params.listing.images else '') -%}
+    {%- if not img and page.params.software and page.params.software.hero %}{% set img = page.params.software.hero.src %}{% endif -%}
+    {%- if not img and site.file_exists('images/og-default.png') %}{% set img = '/images/og-default.png' %}{% endif %}
+    <meta property="og:title" content="{{ site.title if page.is_home else (page.term or page.title) }}">
+    <meta property="og:url" content="{{ page.url|abs_url }}">
+    <meta property="og:type" content="{{ 'article' if page.is_page else 'website' }}">
+    {% if img %}<meta property="og:image" content="{{ img|abs_url }}">{% endif %}
+    <meta property="og:site_name" content="{{ site.title }}">
+    <link rel="canonical" href="{{ page.url|abs_url }}">
+    <meta name="generator" content="{{ site.generator }}">
+    {% if site.version %}<meta name="version" content="{{ site.version }}">{% endif %}
+    {% if not page.is_page %}<link rel="alternate" type="application/rss+xml" href="{{ (page.path ~ 'index.xml')|rel_url }}" title="{{ site.title }}">{% endif %}
+    {% include "partials/head_extra.html" ignore missing %}
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
+        <div class="header-bar">
+            {% set banner = 'banner.svg' if site.file_exists('images/banner.svg') else ('banner.png' if site.file_exists('images/banner.png') else '') %}
+            {% if banner %}
+            <a class="banner" href="{{ '/'|rel_url }}"><img src="{{ ('/images/' ~ banner)|rel_url }}" alt="{{ site.title }}"></a>
+            {% else %}
+            <h1>{{ site.title }}</h1>
+            {% endif %}
+            <label for="nav-toggle" class="nav-toggle-label" aria-label="Toggle navigation menu">
+                <span></span><span></span><span></span>
+            </label>
+        </div>
+        <nav>
+            <ul class="menu">
+                {% for item in site.menu %}
+                <li><a href="{{ item.url|rel_url }}">{{ item.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+        <hr/>
+    </header>
+    <main id="content">
+        {% block main %}{% endblock %}
+    </main>
+    <footer>
+        <hr/>
+        {% include "partials/foot_extra.html" ignore missing %}
+        {% if site.config.footer %}{{ site.config.footer|replace('{Year}', site.year|string)|markdownify }}{% endif %}
+    </footer>
+</body>
+</html>

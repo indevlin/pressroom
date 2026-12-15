@@ -1,0 +1,11 @@
+{#- The five newest pages anywhere on the site. -#}
+<div class="article-meta"><span class="title">Recent Articles</span></div>
+<hr/>
+{% for p in site.regular_pages()[:5] %}
+<div class="postRow">
+  <div class="postMeta postTitle"><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a></div>
+  <div class="postMeta postDate">
+    {% if p.date or p.section %}Posted{% endif %}{% if p.section %} in {{ p.section|humanize }}{% endif %}{% if p.date %} on <time class="date" datetime="{{ p.date|iso_date }}">{{ p.date|date_long }}</time>{% endif %}
+  </div>
+</div>
+{% endfor %}

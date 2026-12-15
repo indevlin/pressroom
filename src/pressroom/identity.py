@@ -1,0 +1,8 @@
+"""The application's name and every string derived from it. Nothing else spells it out."""
+
+NAME = 'Pressroom'
+SLUG = 'pressroom'
+#: Environment variable prefix (PRESSROOM_CONFIG_DIR, ...).
+ENV_PREFIX = SLUG.upper()
+#: Entry point group add-on plugins register under.
+PLUGIN_GROUP = f'{SLUG}.plugins'

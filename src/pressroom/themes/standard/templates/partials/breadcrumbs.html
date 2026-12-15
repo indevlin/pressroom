@@ -1,0 +1,10 @@
+{% if not page.is_home %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    {% for a in page.ancestors %}
+      <li><a href="{{ a.url|rel_url }}">{{ 'Home' if a.is_home else a.link_title }}</a></li>
+    {% endfor %}
+    <li aria-current="page">{{ page.link_title }}</li>
+  </ol>
+</nav>
+{% endif %}

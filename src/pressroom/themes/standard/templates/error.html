@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><span class="title">{{ page.title }}</span></div>
+  <hr/>
+  <div style="text-align:center">
+    {{ page.content|safe }}
+    <p><a href="{{ '/'|rel_url }}">Return home</a></p>
+  </div>
+</div>
+{% endblock %}

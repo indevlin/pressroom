@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found | {{ site.title }}{% endblock %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><span class="title">Page not found</span></div>
+  <hr/>
+  <p style="text-align:center">That page does not exist.</p>
+  <p style="text-align:center">
+    <a class="btn btn-primary" href="{{ '/'|rel_url }}">Return home</a>
+    {% if site.has('catalog') %}<a class="btn" href="{{ '/catalog/'|rel_url }}">Browse the catalog</a>{% endif %}
+    {% if site.has('software') %}<a class="btn" href="{{ '/software/'|rel_url }}">Browse software</a>{% endif %}
+  </p>
+</div>
+{% endblock %}
