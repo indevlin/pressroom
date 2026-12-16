@@ -133,7 +133,7 @@ def cmd_new(a, ops: Ops) -> int:
             fail(f'--set takes KEY=VALUE, not {pair!r}')
             return 2
         values[key] = value
-    path = ops.new(a.type, a.title, values, tuple(a.media or ()), a.publish or '', a.draft)
+    path = ops.new(a.type, a.title, values, tuple(a.media or ()), a.publish or '', a.draft, a.poster or '')
     ok(f'wrote {rel(ops, path)}')
     if not a.no_edit and sys.stdin.isatty():
         ops.edit(path)
@@ -142,7 +142,7 @@ def cmd_new(a, ops: Ops) -> int:
 
 def cmd_add(a, ops: Ops) -> int:
     item = ops.find(a.page)
-    added = ops.add_media(item.path, a.files)
+    added = ops.add_media(item.path, a.files, a.poster or '')
     ok(f'{item.slug}: added {", ".join(added)}; write their alt text in {rel(ops, item.path)}')
     return 0
 
@@ -361,13 +361,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument('type')
     p.add_argument('title')
     p.add_argument('--set', action='append', metavar='KEY=VALUE', help='a front matter field; repeatable')
-    p.add_argument('--media', nargs='+', metavar='FILE', help='images or video to copy in')
+    p.add_argument('--media', nargs='+', metavar='FILE', help='images or video to copy in, or YouTube links')
+    p.add_argument('--poster', metavar='IMAGE', help="the video's still picture, and the thumbnail")
     p.add_argument('--publish', metavar='WHEN', help='now, 2027-01-07 or "2027-01-07 09:00"')
     p.add_argument('--draft', action='store_true')
     p.add_argument('--no-edit', action='store_true', help='do not open the editor')
-    p = add('add', cmd_add, 'copy images or video into a page')
+    p = add('add', cmd_add, 'copy images or video into a page, or list a YouTube link')
     p.add_argument('page')
     p.add_argument('files', nargs='+')
+    p.add_argument('--poster', metavar='IMAGE', help="the video's still picture, and the thumbnail")
     p = add('list', cmd_list, 'list pages with their state and publish time')
     p.add_argument('section', nargs='?')
     p.add_argument('--state', choices=list(COLOURS))

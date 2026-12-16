@@ -1,6 +1,6 @@
 {% for panel in page.params.panels or [] %}
 {% set src = page.asset(panel.src if panel is mapping else panel) %}
-{% if src.lower().endswith(('.mp4', '.webm', '.mov')) %}
+{% if src|youtube or src.lower().endswith(('.mp4', '.webm', '.mov')) %}
 <p><a href="{{ page.url }}">{% if panel.poster %}<img src="{{ page.asset(panel.poster) }}" alt="">{% endif %} Watch the episode</a></p>
 {% else %}
 <p><img src="{{ src }}" alt="{{ panel.alt if panel is mapping else '' }}"></p>

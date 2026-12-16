@@ -10,8 +10,8 @@
 | `init FOLDER TITLE [--theme T] [--url U] [--timezone Z]` | starts a site |
 | `sites [list \| add FOLDER \| remove NAME]` | the sites this computer knows |
 | `themes`, `types` | what this site can use |
-| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--publish WHEN]` | writes a page, numbers it, copies its files in, opens the editor |
-| `add PAGE FILE…` | copies images or video into a page and lists them in its front matter |
+| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--poster IMAGE] [--publish WHEN]` | writes a page, numbers it, copies its files in, opens the editor |
+| `add PAGE FILE… [--poster IMAGE]` | copies images or video into a page and lists them in its front matter; a FILE can be a YouTube link |
 | `list [SECTION] [--state S]` | pages with their state and time |
 | `edit PAGE` | opens it in `$VISUAL`, `$EDITOR` or `vi` |
 | `schedule PAGE WHEN` | `now`, `2027-01-07` or `2027-01-07 09:00` |
@@ -60,6 +60,9 @@ pressroom doctor
 
 Push before enabling the virtual host, so its document root exists. The
 certificates must exist too.
+
+`csp` and the names are part of the virtual host: after changing them, run
+`server vhost` again and replace the file on the server.
 
 Run `server setup` again after updating Pressroom; it replaces the script.
 

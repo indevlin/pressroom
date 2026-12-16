@@ -29,7 +29,7 @@ from markupsafe import Markup
 
 from . import __version__
 from . import markdown as md
-from . import schedule
+from . import schedule, youtube
 from .config import SITE_FILE, SiteConfig
 from .content import Page, humanize, load_content, urlize
 from .identity import NAME
@@ -587,6 +587,7 @@ class Builder:
             rebase=lambda v, base: Markup(rebase(str(v or ''), str(base))),
             by_weight=by_weight,
             srcset=self.images.srcset,
+            youtube=youtube.player,
             urlquery=lambda v: quote(str(v or '')),
         )
         from .glyphs import glyph

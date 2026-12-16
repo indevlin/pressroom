@@ -6,6 +6,10 @@ Last updated: 20261215
 
 ## Unreleased
 
+### Added: YouTube panels
+- A panel's `src` can be a YouTube link, which plays in the page. `new --media` and `add` take links, and `--poster` gives the video its picture and the page its thumbnail.
+- `check` reports a video with no picture, and a `csp` that would block the player.
+
 ### Added: the site engine
 - Markdown with shortcodes, taxonomies, feeds, sitemap, responsive images and a live preview, as a package of its own.
 - Themes can build on a parent theme and carry their own content types. `standard` and `webcomic` are built in.

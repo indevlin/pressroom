@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .. import schedule
+from .. import schedule, youtube
 from ..build import Builder
 from ..content import Page, load_content, urlize
 from ..deploy import Copy, Server, Status, push, server_for
@@ -113,7 +113,8 @@ class Ops:
         return int(max([u for u in used if isinstance(u, (int, float))], default=0)) + 1
 
     def new(
-        self, type_id: str, title: str, values: Optional[dict[str, str]] = None, media: tuple = (), publish: str = '', draft: bool = False
+        self, type_id: str, title: str, values: Optional[dict[str, str]] = None, media: tuple = (), publish: str = '', draft: bool = False,
+        poster: str = '',
     ) -> Path:
         ctype = self.types.get(type_id)
         if ctype is None:
@@ -155,9 +156,9 @@ class Ops:
         if path.exists() or (ctype.bundle and path.parent.exists()):
             raise OpError(f'{path.relative_to(self.content)} exists')
         DocFile(path, data, ctype.body).write()
-        if media:
+        if media or poster:
             try:
-                self.add_media(path, media)
+                self.add_media(path, media, poster)
             except OpError:
                 shutil.rmtree(path.parent) if ctype.bundle else path.unlink()
                 raise
@@ -169,15 +170,21 @@ class Ops:
             return self.types[wanted]
         return next((t for t in self.types.values() if t.section and t.section == page.section), None)
 
-    def add_media(self, path: Path, files) -> list[str]:
-        """Copies files in beside a bundle's index.md and lists them in its media field."""
+    def add_media(self, path: Path, files, poster: str = '') -> list[str]:
+        """Copies files in beside a bundle's index.md and lists them in its media field, with any YouTube links.
+
+        ``poster`` is the picture for the videos added, and the page's thumbnail.
+        """
         doc = DocFile.read(path)
         if path.stem != 'index':
             raise OpError(f'{path.name} is a single file; only a page with its own folder holds media')
         page = next((p for p in load_content(self.content)[0] if p.source == path), None)
         ctype = self.type_of(page) if page else None
-        added = []
-        for src in (Path(f).expanduser() for f in files):
+        if poster and Path(poster).suffix.lower() not in IMAGE:
+            raise OpError(f'{poster}: a poster is an image')
+
+        def bring(file) -> str:
+            src = Path(file).expanduser()
             if not src.is_file():
                 raise OpError(f'{src} not found')
             if src.suffix.lower() not in VIDEO + IMAGE:
@@ -185,11 +192,27 @@ class Ops:
             name = re.sub(r'[^\w.-]+', '-', src.name)
             if src.resolve() != (path.parent / name).resolve():
                 shutil.copy2(src, path.parent / name)
-            added.append(name)
+            return name
+
+        added = []
+        for file in files:
+            if str(file).startswith(('http://', 'https://')):
+                if not youtube.video_id(file):
+                    raise OpError(f'{file}: not a link to a YouTube video')
+                added.append(str(file))
+            else:
+                added.append(bring(file))
+        cover = bring(poster) if poster else ''
         if ctype and ctype.media:
             listed = doc.data.get(ctype.media.key) or []
             have = {m.get('src') if isinstance(m, dict) else m for m in listed}
-            doc.data[ctype.media.key] = listed + [{'src': n, 'alt': ''} for n in added if n not in have]
+            fresh = [{'src': n, 'alt': ''} for n in added if n not in have]
+            for m in fresh:
+                if cover and (youtube.video_id(m['src']) or m['src'].lower().endswith(VIDEO)):
+                    m['poster'] = cover
+            doc.data[ctype.media.key] = listed + fresh
+            if cover and not doc.data.get('thumb'):
+                doc.data['thumb'] = cover
             doc.write()
         return added
 
@@ -257,7 +280,7 @@ class Ops:
     # ── checks ─────────────────────────────────────────────────────────────────────────────
 
     def check(self) -> list[str]:
-        problems = []
+        problems, framed = [], False
         for item in self.items():
             ctype = self.type_of(item.page)
             for f in ctype.fields if ctype else []:
@@ -273,11 +296,20 @@ class Ops:
                             problems.append(f'{item.slug}: {src} is not in its folder')
                         if isinstance(m, dict) and not m.get('alt'):
                             problems.append(f'{item.slug}: {src} has no alt text')
+                        if youtube.video_id(src):
+                            framed = True
+                            if not (isinstance(m, dict) and m.get('poster')) and not item.page.params.get('thumb'):
+                                problems.append(f'{item.slug}: the YouTube video has no poster, so lists and shared links have no picture')
+                        elif str(src).startswith(('http://', 'https://')):
+                            problems.append(f'{item.slug}: {src} is not a link to a YouTube video')
             if item.state in ('scheduled', 'draft', 'waiting'):
                 text = item.path.read_text(encoding='utf-8')
                 for name in set(re.findall(r'(?<![\w:/])/([\w./-]+\.(?:png|jpe?g|webp|gif|mp4|webm|avif|svg))', text)):
                     if (self.project.site_dir / 'static' / name).is_file():
                         problems.append(f'{item.slug}: /{name} is in static/, which is public before the page is')
+        csp = str(self.site.deploy.get('csp', ''))
+        if framed and csp and youtube.PLAYER not in csp:
+            problems.append(f'site.toml [deploy] csp blocks the YouTube player: add "frame-src {youtube.PLAYER}"')
         b = Builder(self.project, out=self.project.build_dir / 'check')
         problems += b.build().warnings
         return problems

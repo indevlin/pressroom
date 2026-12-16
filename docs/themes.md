@@ -50,9 +50,10 @@ Random, Next and Latest above and below it; the left and right arrow keys work
 too. There's an archive grouped by storyline, cast pages with each person's
 episodes, and feeds that carry the panels.
 
-- **Panels**: `panels` in front matter, images or video, top to bottom. Each
-  has `src`, `alt`, and optionally `title`, and for video `poster` and
-  `captions` (WebVTT).
+- **Panels**: `panels` in front matter, images, video or YouTube links, top to
+  bottom. Each has `src`, `alt`, and optionally `title`, and for video `poster` and
+  `captions` (WebVTT). A YouTube video plays in the page; a site with a `csp`
+  needs `frame-src https://www.youtube-nocookie.com` in it.
 - **Facts beside the episode**: `[params] facts`, a list of `{ key, label }`.
   Any front matter key works. One that's also a taxonomy links to its pages.
 - **Transcript**: `transcript` in front matter, Markdown.
