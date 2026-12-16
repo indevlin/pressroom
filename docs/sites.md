@@ -73,6 +73,9 @@ Keep a scheduled page's images beside it. They're published when the page is;
 anything in `static/` is public from the next push. `check` points out a
 scheduled page that uses a static file.
 
+Of the names in `static/` that start with a dot, only `.htaccess` and
+`.well-known/` are published.
+
 Front matter the engine reads: `title`, `linkTitle`, `description`, `date`,
 `publish`, `expire`, `draft`, `weight`, `slug`, `url`, `aliases`, `layout`,
 `build` (`render`/`list`: never), `sitemap` (`disable`), and each taxonomy by

@@ -122,3 +122,14 @@ def test_local_build_opens_from_disk(make):
     episode(put, 1, '2027-01-01')
     html = (Builder(project, now=NOW, local=True).build().out / 'comic/0001-e/index.html').read_text()
     assert 'href="../../res/webcomic.css"' in html and 'src="p1.png"' in html
+
+
+def test_dot_files_a_web_server_reads(make):
+    project, put = make('standard')
+    put('static/.htaccess', 'ErrorDocument 404 /404.html\n')
+    put('static/.well-known/security.txt', 'Contact: mailto:a@example.com\n')
+    put('static/.DS_Store', 'x')
+    put('static/.git/config', 'x')
+    out = Builder(project).build().out
+    assert (out / '.htaccess').is_file() and (out / '.well-known/security.txt').is_file()
+    assert not (out / '.DS_Store').exists() and not (out / '.git').exists()

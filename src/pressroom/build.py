@@ -34,6 +34,9 @@ from .content import Page, humanize, load_content, urlize
 from .paths import bundled
 from .shortcodes import Call, Processor
 
+#: The dot names in static/ that are published; the rest stay behind.
+SERVED = ('.htaccess', '.well-known')
+
 
 class BuildError(RuntimeError):
     pass
@@ -674,7 +677,7 @@ class Builder:
         n = 0
         for path in sorted(src.rglob('*')):
             rel = path.relative_to(src)
-            if path.is_file() and not any(part.startswith('.') for part in rel.parts):
+            if path.is_file() and not any(part.startswith('.') and part not in SERVED for part in rel.parts):
                 self.copy(path, rel.as_posix())
                 n += 1
         return n

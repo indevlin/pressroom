@@ -4,6 +4,11 @@ Last updated: 20261216
 
 ---
 
+## Unreleased
+
+### Fixed
+- `.htaccess` and `.well-known/` in `static/` are published. They were left out of the build, and `push` removed them from the server.
+
 ## Released in 20261216
 
 ### Added: a window
