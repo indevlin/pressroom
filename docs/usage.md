@@ -1,5 +1,7 @@
 # Usage
 
+In the order they're used: [workflow.md](workflow.md).
+
 `pressroom -s SITE COMMAND`. SITE is a registered name or a folder. Without
 `-s` it's the site you are in, else the last one used. Every command takes `-h`.
 
@@ -10,17 +12,17 @@
 | `init FOLDER TITLE [--theme T] [--url U] [--timezone Z]` | starts a site |
 | `sites [list \| add FOLDER \| remove NAME]` | the sites this computer knows |
 | `themes`, `types` | what this site can use |
-| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--poster IMAGE] [--publish WHEN]` | writes a page, numbers it, copies its files in, opens the editor |
+| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--poster IMAGE] [--publish WHEN] [--draft] [--no-edit]` | writes a page, numbers it, copies its files in, opens the editor. A FILE can be a YouTube link |
 | `add PAGE FILE… [--poster IMAGE]` | copies images or video into a page and lists them in its front matter; a FILE can be a YouTube link |
 | `list [SECTION] [--state S]` | pages with their state and time |
 | `edit PAGE` | opens it in `$VISUAL`, `$EDITOR` or `vi` |
 | `schedule PAGE WHEN` | `now`, `2027-01-07` or `2027-01-07 09:00` |
-| `queue [SECTION] [--after WHEN] [--dry-run]` | gives waiting pages the cadence's next free times |
+| `queue [SECTION] [--after WHEN] [--dry-run] [--yes]` | gives waiting pages the cadence's next free times |
 | `hold PAGE [--off]` | makes it a draft, or lets it go |
 | `check` | missing fields, files and alt text; build warnings |
-| `preview [--port N]` | rebuilds as you save; shows drafts and scheduled pages |
+| `preview [--port N] [--no-open]` | rebuilds as you save; shows drafts and scheduled pages |
 | `build [--local] [--at WHEN]` | into dist/site; `--at` builds the site as it will be then |
-| `push [--dry-run]` | publishes, scheduled pages included |
+| `push [--dry-run] [--yes]` | publishes, scheduled pages included |
 | `status`, `log`, `rollback` | what the server is serving, its record, the previous push |
 | `server setup`, `server vhost` | installs the scheduler; prints Apache configuration |
 | `doctor` | checks the tools, the site and the server |
@@ -59,7 +61,8 @@ pressroom doctor
 ```
 
 Push before enabling the virtual host, so its document root exists. The
-certificates must exist too.
+certificates must exist too. If `a2enmod` enabled something new, restart Apache
+once.
 
 `csp` and the names are part of the virtual host: after changing them, run
 `server vhost` again and replace the file on the server.

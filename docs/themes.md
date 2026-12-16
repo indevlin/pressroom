@@ -38,7 +38,7 @@ get_page(path), has(section), file_exists(path), taxonomies, plural(name).
 
 Filters: rel_url, abs_url, markdown, markdownify, plainify, date_long,
 iso_date, truncate_text, urlize, humanize, by_date, by_weight, groupby_run,
-srcset, rebase, urlquery. Global: glyph(name).
+srcset, rebase, urlquery, youtube (a link's player address, or nothing). Global: glyph(name).
 
 A section with a `sequence` also gets `/<section>/pages.json`, its addresses in
 order.
@@ -51,15 +51,17 @@ too. There's an archive grouped by storyline, cast pages with each person's
 episodes, and feeds that carry the panels.
 
 - **Panels**: `panels` in front matter, images, video or YouTube links, top to
-  bottom. Each has `src`, `alt`, and optionally `title`, and for video `poster` and
-  `captions` (WebVTT). A YouTube video plays in the page; a site with a `csp`
-  needs `frame-src https://www.youtube-nocookie.com` in it.
+  bottom. Each has `src`, `alt`, and optionally `title`, and for video `poster`
+  and `captions` (WebVTT). A YouTube video plays in the page, with the picture
+  YouTube has for it; `poster` is for lists. A site with a `csp` needs `frame-src https://www.youtube-nocookie.com` in it.
 - **Facts beside the episode**: `[params] facts`, a list of `{ key, label }`.
   Any front matter key works. One that's also a taxonomy links to its pages.
 - **Transcript**: `transcript` in front matter, Markdown.
 - **Cast**: pages in `content/cast/`, matched to the `characters` taxonomy by
-  title.
-- **Thumbnails**: `thumb`, else the first panel or its poster.
+  title. `portrait` is their picture, best upright, and `role` a line under the
+  name.
+- **Thumbnails**: `thumb`, else the first panel or its poster. `thumb` is also
+  the picture for shared links, else `[params] image`.
 
 To restyle it, add `static/res/site.css` and set the variables at the top of
 webcomic.css (`--ground`, `--stage`, `--ink`, `--muted`, `--line`, `--accent`,

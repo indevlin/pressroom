@@ -50,6 +50,9 @@ email = "me@example.com"
 [deploy]                           # docs/usage.md
 ```
 
+`init` writes the cadence as a table of its own, `[sections.comic.cadence]`, with
+`days` and `time` under it. Use one form or the other.
+
 ## Content
 
 `content/about.md` is `/about/`. A folder is a section, titled by its
@@ -105,7 +108,7 @@ fields = [
 ```
 
 Kinds: `text`, `number`, `date`, `list`, `flag`, `media` (a list of
-`{src, alt}`), and `sequence` (one more than the section's highest).
+`{src, alt}`, where `src` can be a YouTube link), and `sequence` (one more than the section's highest).
 `{today}`, `{date}` (the publish day) and `+Ny` (years later) work in defaults.
 A default that needs the publish day is filled when the page gets one.
 

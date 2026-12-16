@@ -6,6 +6,9 @@ Last updated: 20261215
 
 ## Unreleased
 
+### Added: a walkthrough
+- docs/workflow.md takes a site from `init` to a scheduled episode. Tests run it and check every command in the documentation.
+
 ### Added: YouTube panels
 - A panel's `src` can be a YouTube link, which plays in the page. `new --media` and `add` take links, and `--poster` gives the video its picture and the page its thumbnail.
 - `check` reports a video with no picture, and a `csp` that would block the player.

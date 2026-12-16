@@ -42,6 +42,7 @@ found early by guessing its address.
 
 ## Documentation
 
+- [docs/workflow.md](docs/workflow.md): a site and its episodes, from start to finish
 - [docs/usage.md](docs/usage.md): every command, server setup, troubleshooting
 - [docs/sites.md](docs/sites.md): site.toml, content, scheduling, content types
 - [docs/themes.md](docs/themes.md): templates and the webcomic theme
