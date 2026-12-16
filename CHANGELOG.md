@@ -4,7 +4,7 @@ Last updated: 20261215
 
 ---
 
-## Unreleased
+## Released in 20261215
 
 ### Added: a walkthrough
 - docs/workflow.md takes a site from `init` to a scheduled episode. Tests run it and check every command in the documentation.
