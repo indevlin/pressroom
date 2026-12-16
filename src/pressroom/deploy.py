@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
+from . import identity
 from .build import Builder, Result
 from .config import SITE_FILE, SiteConfig
 from .paths import bundled
@@ -78,7 +79,7 @@ class Server:
         p = subprocess.run(self.argv(command), input=stdin, stdin=None if stdin is not None else subprocess.DEVNULL, capture_output=True)
         out, err = p.stdout.decode(errors='replace'), p.stderr.decode(errors='replace').strip()
         if p.returncode in (126, 127) and self.helper in err:
-            raise DeployError('the scheduler is not installed there yet: pressroom server setup', out + err)
+            raise DeployError(f'the scheduler is not installed there yet: {identity.COMMAND} server setup', out + err)
         if p.returncode:
             raise DeployError(err.splitlines()[-1] if err else f'{self.host}: exit {p.returncode}', out + err)
         return out
@@ -193,7 +194,7 @@ def push(host, log: Callable[[str], None] = print) -> list[Copy]:
     return copies
 
 
-def publish(host, dry_run: bool = False, log: Callable[[str], None] = print) -> int:
+def publish(host, dry_run: bool = False, log: Callable[[str], None] = print, ask=None) -> int:
     """Publishes by whichever method site.toml sets. Returns an exit code."""
     cfg = settings(host)
     if cfg.deploy.get('host') or cfg.deploy.get('ssh'):
@@ -217,9 +218,20 @@ def publish(host, dry_run: bool = False, log: Callable[[str], None] = print) -> 
         log(f'  ! {w}')
     if waiting:
         log(f'  ! {len(waiting)} scheduled change(s) are left out; publish again when they are due, or use [deploy] host')
+    if str(target).startswith('sftp://'):
+        from . import sftp
+
+        try:
+            sent, deleted = sftp.send(result.out, sftp.Target.parse(str(target)), log, dry_run, ask)
+        except sftp.SftpError as exc:
+            log(f'{exc}')
+            return 1
+        if not dry_run:
+            log(f'{cfg.base_url} is up to date: {sent} sent, {deleted} deleted')
+        return 0
     rsync = shutil.which('rsync')
     if not rsync:
-        log('rsync is not installed; the finished site is in ' + str(result.out))
+        log(f'rsync is not installed; the finished site is in {result.out}. A target starting sftp:// works without it')
         return 1
     cmd = [rsync, *cfg.deploy.get('options', ['-az', '--delete'])]
     if cfg.deploy.get('chown'):

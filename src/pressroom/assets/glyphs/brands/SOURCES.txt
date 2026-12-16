@@ -1,0 +1,16 @@
+# Brand mark sources
+
+| Mark | Source | Retrieved |
+|------|--------|-----------|
+
+## Wanted
+
+Replacing Font Awesome on david.worman.com needs these marks, from the
+owners' kits:
+
+| Mark | Kit |
+|------|-----|
+| github | https://github.com/logos |
+| linkedin | https://brand.linkedin.com/ |
+
+Until they are added, the site prints the link text in their place.

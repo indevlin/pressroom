@@ -27,7 +27,6 @@
     {% if img %}<meta property="og:image" content="{{ img|abs_url }}">{% endif %}
     <meta property="og:site_name" content="{{ site.title }}">
     <link rel="canonical" href="{{ page.url|abs_url }}">
-    <meta name="generator" content="{{ site.generator }}">
     {% if site.version %}<meta name="version" content="{{ site.version }}">{% endif %}
     {% if not page.is_page %}<link rel="alternate" type="application/rss+xml" href="{{ (page.path ~ 'index.xml')|rel_url }}" title="{{ site.title }}">{% endif %}
     {% include "partials/head_extra.html" ignore missing %}

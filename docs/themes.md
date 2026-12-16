@@ -38,7 +38,7 @@ get_page(path), has(section), file_exists(path), taxonomies, plural(name).
 
 Filters: rel_url, abs_url, markdown, markdownify, plainify, date_long,
 iso_date, truncate_text, urlize, humanize, by_date, by_weight, groupby_run,
-srcset, rebase, urlquery, youtube (a link's player address, or nothing). Global: glyph(name).
+srcset, rebase, urlquery, embed (a video link's player: `.src`, `.name`, `.tall`, or nothing). Global: glyph(name).
 
 A section with a `sequence` also gets `/<section>/pages.json`, its addresses in
 order.
@@ -50,7 +50,7 @@ Random, Next and Latest above and below it; the left and right arrow keys work
 too. There's an archive grouped by storyline, cast pages with each person's
 episodes, and feeds that carry the panels.
 
-- **Panels**: `panels` in front matter, images, video or YouTube links, top to
+- **Panels**: `panels` in front matter, images, films or links to videos elsewhere, top to
   bottom. Each has `src`, `alt`, and optionally `title`, and for video `poster`
   and `captions` (WebVTT). A YouTube video plays in the page, with the picture
   YouTube has for it; `poster` is for lists. A site with a `csp` needs `frame-src https://www.youtube-nocookie.com` in it.

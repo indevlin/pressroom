@@ -32,4 +32,12 @@ def video_id(link) -> str:
 def player(link) -> str:
     '''The address for an iframe, or empty when the link isn't a video.'''
     found = video_id(link)
-    return f'{PLAYER}/embed/{found}?rel=0' if found else ''
+    start = starts_at(link) if found else 0
+    return f'{PLAYER}/embed/{found}?rel=0' + (f'&start={start}' if start else '') if found else ''
+
+
+def starts_at(link) -> int:
+    '''Seconds from a link's t or start: 90, 90s or 1m30s.'''
+    given = parse_qs(urlsplit(str(link).strip()).query)
+    m = re.fullmatch(r'(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?', (given.get('t') or given.get('start') or [''])[0])
+    return sum(int(n or 0) * k for n, k in zip(m.groups(), (3600, 60, 1))) if m else 0

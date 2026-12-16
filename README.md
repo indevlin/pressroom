@@ -1,8 +1,8 @@
 # Pressroom
 
 Builds static websites from Markdown, and publishes them on a schedule. One
-program does both jobs: the site engine, and a client for running sites
-(command line and full screen).
+program does both jobs: the site engine, and a client for running sites, as a
+window, a terminal interface and commands.
 
 - Themes, with inheritance and per-site overrides. Two are built in:
   `standard` (pages, news, lists) and `webcomic`.
@@ -10,6 +10,9 @@ program does both jobs: the site engine, and a client for running sites
 - Publish and expiry times in front matter. Sections can also publish to a
   cadence ("Mondays and Thursdays at 09:00") in sequence order.
 - Content types: each kind of page has its own front matter fields.
+- A catalog, one brand shared with other applications, and a set of icons.
+- Videos from YouTube, Twitch, TikTok, Instagram and Vimeo; pages from Cutaway.
+- Publishing to any web host by SFTP, or to your own server on a schedule.
 - Upload ahead of time. A page that isn't due leaves no trace on the public
   site: no page, no images, no mention in feeds or lists.
 
@@ -23,31 +26,16 @@ pressroom new comic 'First page' --media ~/art/page-1.png
 pressroom queue                        # give it the next free time
 pressroom preview                      # http://127.0.0.1:1313/
 pressroom push
-pressroom tui                          # the same, full screen
+pressroom gui                          # the same in a window; tui for the terminal
 ```
 
 From a checkout without building: `python3 run.py COMMAND` with the packages
-in pyproject.toml installed. The client needs `rsync` and `ssh`. The server
-needs `rsync`, cron and a web server; nothing else runs there.
-
-## How scheduled publishing works
-
-`push` builds one complete copy of the site for now and one for each later
-publish time, and uploads them all. On the server a script run by cron each
-minute points the web root at the copy that is due. Files that don't change
-between copies are stored once.
-
-The web root is only ever one finished copy, so a scheduled page can't be
-found early by guessing its address.
+in pyproject.toml installed, extras included.
 
 ## Documentation
 
-- [docs/workflow.md](docs/workflow.md): a site and its episodes, from start to finish
-- [docs/usage.md](docs/usage.md): every command, server setup, troubleshooting
-- [docs/sites.md](docs/sites.md): site.toml, content, scheduling, content types
-- [docs/themes.md](docs/themes.md): templates and the webcomic theme
-- [docs/plugins.md](docs/plugins.md): add-ons, and embedding the engine
-- [docs/todo.md](docs/todo.md)
+Start at [docs/index.md](docs/index.md). The same pages are in the window's Help
+menu, under `?` in the terminal interface, and in `pressroom help`.
 
 ## Tests
 

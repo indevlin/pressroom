@@ -1,0 +1,16 @@
+{% import "catalog/partials.html" as c %}
+{% set goods = site.catalog_goods() %}
+{% set catalog = goods[0] if goods else none %}
+{% if catalog %}
+<p>
+  <a class="btn btn-primary" href="{{ catalog.url|rel_url }}">Browse the {{ catalog.title|lower }}</a>
+  <a class="btn" href="{{ ((site.params.catalog or {}).enquirePath or '/contact/')|rel_url }}">Ask about custom work</a>
+</p>
+{% set show = site.catalog_featured(site.catalog_items(catalog)) %}
+{% if show %}
+<hr/>
+<div class="article-meta"><span class="title">Featured</span></div>
+<div class="product-grid">{% for p in show %}{{ c.card(p, site) }}{% endfor %}</div>
+<div class="alignRight"><a href="{{ catalog.url|rel_url }}">See the full {{ catalog.title|lower }}</a></div>
+{% endif %}
+{% endif %}

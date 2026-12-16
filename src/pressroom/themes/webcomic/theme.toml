@@ -1,5 +1,6 @@
 description = "A comic with the latest episode on the front page, an archive, cast pages and storylines."
 parent = "standard"
+front_page = "fixed"       # the latest episode, whatever site.toml home says
 
 [starter]
 menu = [
@@ -18,7 +19,8 @@ sequence = "episode"
 cadence = { days = ["mon", "thu"], time = "09:00" }
 
 [types.comic]
-label = "Comic"
+label = "Episode"
+glyph = "image"
 section = "comic"
 bundle = true
 name = "{episode:04}-{slug}"
@@ -32,6 +34,8 @@ fields = [
 
 [types.character]
 label = "Cast member"
+plural = "Cast"
+glyph = "users"
 section = "cast"
 bundle = true
 name = "{slug}"

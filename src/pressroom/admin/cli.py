@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import getpass
 import shutil
 import sys
 import time
 from pathlib import Path
 
-from .. import NAME, SLUG, __version__
+from .. import NAME, SLUG, __version__, cutaway, glyphs, identity, starter
+from .. import settings as site_settings
 from ..build import BuildError, Builder, available_themes, theme_info, theme_dir
-from ..config import MenuItem, SiteConfig
+from ..config import SiteConfig
 from ..deploy import DeployError, build_copies, publish, size
 from ..project import Project, ProjectError
 from ..schedule import ScheduleError, human
@@ -21,7 +23,7 @@ from .ops import OpError, Ops
 
 TTY = sys.stdout.isatty()
 COLOURS = {'live': '32', 'scheduled': '36', 'waiting': '33', 'draft': '2', 'expired': '2'}
-ERRORS = (ConfigError, ProjectError, OpError, DeployError, BuildError, ScheduleError, ValueError, OSError)
+ERRORS = (ConfigError, ProjectError, OpError, cutaway.CutawayError, DeployError, BuildError, ScheduleError, ValueError, OSError)
 
 
 def c(code: str, s: str) -> str:
@@ -49,6 +51,12 @@ def ask(q: str, yes: bool = False) -> bool:
     return input(f'{q} [y/N] ').strip().lower() in ('y', 'yes')
 
 
+def answer(question: str, secret: bool) -> str | None:
+    if not sys.stdin.isatty():
+        return None
+    return getpass.getpass(f'{question}: ') if secret else input(f'{question} ')
+
+
 def rel(ops: Ops, path: Path) -> str:
     return str(path.relative_to(ops.project.root))
 
@@ -57,31 +65,10 @@ def rel(ops: Ops, path: Path) -> str:
 
 
 def cmd_init(a, cfg: Config) -> int:
-    root = Path(a.folder).expanduser().resolve()
-    if Project.locate(root):
-        fail(f'{root} already holds a site')
-        return 1
-    theme_dir(a.theme, root / 'site')
-    site = root / 'site'
-    for d in ('content', 'static/images', 'templates'):
-        (site / d).mkdir(parents=True, exist_ok=True)
-    info = theme_info(theme_dir(a.theme, site)).get('starter', {})
-    menu = [MenuItem(m['name'], m['url']) for m in info.get('menu', [])] or [MenuItem('Home', '/'), MenuItem('About', '/about/')]
-    conf = SiteConfig(title=a.title, base_url=a.url, theme=a.theme, menu=menu, timezone=a.timezone or '')
-    conf.sections = info.get('sections', {})
-    conf.taxonomies = {**conf.taxonomies, **info.get('taxonomies', {})}
-    conf.save(site / 'site.toml')
-    (site / 'content' / '_index.md').write_text(f'---\ntitle: {a.title}\n---\n', encoding='utf-8')
-    for item in info.get('menu', []):
-        name = item['url'].strip('/')
-        if name and name != 'about':
-            (site / 'content' / name).mkdir(exist_ok=True)
-            (site / 'content' / name / '_index.md').write_text(f'---\ntitle: {item["name"]}\n---\n', encoding='utf-8')
-    (site / 'content' / 'about.md').write_text('---\ntitle: About\n---\n\nSay who you are.\n', encoding='utf-8')
-    if not (root / '.gitignore').exists():
-        (root / '.gitignore').write_text('/build/\n/dist/\n', encoding='utf-8')
-    cfg.add(a.name or root.name, root)
-    ok(f'made {root} with the {a.theme} theme')
+    plugins = [x.strip() for x in (a.plugins or '').split(',') if x.strip()]
+    project = starter.create(Path(a.folder), a.title, a.url, a.theme, a.timezone or '', plugins)
+    cfg.add(a.name or project.root.name, project.root)
+    ok(f'made {project.root} with the {a.theme} theme')
     return 0
 
 
@@ -229,20 +216,143 @@ def cmd_preview(a, ops: Ops) -> int:
     return 0
 
 
+# ── the site's parts ───────────────────────────────────────────────────────────────────────
+
+
+def cmd_settings(a, ops: Ops) -> int:
+    cfg, site = SiteConfig.load(ops.site.path), ops.project
+    if not a.key:
+        for group, (title, _) in site_settings.GROUPS.items():
+            print(c('1', title))
+            for s in (x for x in site_settings.ALL if x.group == group):
+                value = site_settings.get(cfg, s.key)
+                print(f'    {s.key:24} {value if value not in ("", None) else c("2", "-")}')
+        return 0
+    site_settings.find(a.key)
+    if a.value is None:
+        print(site_settings.get(cfg, a.key))
+        return 0
+    site_settings.put(site, cfg, a.key, a.value)
+    cfg.save()
+    ok(f'{a.key} = {site_settings.get(cfg, a.key)!r}')
+    return 0
+
+
+def cmd_glyphs(a, ops: Ops) -> int:
+    own = glyphs.for_site(ops.project.site_dir)
+    if a.action == 'list':
+        names = [n for n in own.names() if all(w in n for w in a.names)]
+        width, per = max(map(len, names), default=0) + 2, max(1, shutil.get_terminal_size().columns // (max(map(len, names), default=0) + 2))
+        for i in range(0, len(names), per):
+            print(''.join(f'{n:{width}}' for n in names[i : i + per]).rstrip())
+        if not names:
+            print('none by that name')
+        return 0
+    if a.action == 'check':
+        problems = own.check()
+        for p in problems:
+            warn(p)
+        if not problems:
+            ok(f'{len(own.names())} glyphs')
+        return 1 if problems else 0
+    if not a.names:
+        fail('glyphs add needs a name')
+        return 2
+    for n in a.names:
+        ok(glyphs.place(ops.project.site_dir, n, a.colour or '', a.size or 0))
+    return 0
+
+
+def needs(ops: Ops, plugin: str) -> bool:
+    if ops.project.enabled(plugin):
+        return True
+    fail(f'this site does not use the {plugin} plugin: add it to plugins in site.toml')
+    return False
+
+
+def cmd_catalog(a, ops: Ops) -> int:
+    from ..plugins.catalog.migrate import migrate
+    from ..plugins.catalog.model import KINDS, Categories, items
+
+    if not needs(ops, 'catalog'):
+        return 1
+    if a.action == 'migrate':
+        for line in migrate(ops.project, dry_run=a.dry_run):
+            print(line)
+        return 0
+    cats, found = Categories.load(ops.project), items(ops.project)
+    for cat in cats.all():
+        print(f'{"  " * cat.depth}{c("1", cat.name)}  {cats.url(cat.path)}' + (f'  [{KINDS.get(cats.kind_of(cat.path), "?")}]' if cat.depth == 0 else ''))
+        for it in (i for i in found if i.category == cat.path):
+            print(f'{"  " * (cat.depth + 1)}- {it.short}  {it.url(cats)}' + (f' [{KINDS[it.override]}]' if it.override else '') + (' (draft)' if it.draft else ''))
+    for it in (i for i in found if not i.category):
+        print(f'- {it.short}  (no category)')
+    return 0
+
+
+def cmd_brand(a, ops: Ops) -> int:
+    from ..plugins.brand import load
+    from ..plugins.brand.model import problems
+
+    if not needs(ops, 'brand'):
+        return 1
+    brand = load(ops.project)
+    if brand is None:
+        fail(f'no brand.toml in {ops.project.brand_dir}')
+        return 1
+    if a.action == 'css':
+        ok(f'wrote {brand.write_css()}')
+        return 0
+    if a.action == 'check':
+        for p in (found := problems(brand)):
+            warn(p)
+        if not found:
+            ok('every pair of colours is readable')
+        return 1 if found else 0
+    print(c('1', brand.name) + f'  {ops.project.brand_dir}')
+    for k, v in {**brand.colors, **{f'font {k}': v for k, v in brand.fonts.items()}}.items():
+        print(f'    {k:14} {v}')
+    return 0
+
+
+def cmd_cutaway(a, ops: Ops) -> int:
+    found = cutaway.read(Path(a.path))
+    if a.url and len(found.scenes) != 1:
+        fail('--url is for one scene')
+        return 2
+    importer = cutaway.Importer(ops)
+    if found.project and not a.no_cast:
+        for path in importer.cast(found):
+            ok(f'wrote {rel(ops, path)}')
+    channel = a.channel or next((x.get('url', '') for x in found.project.get('channels') or [] if x.get('service') == 'youtube'), '')
+    if a.offline:
+        channel, importer.settings = '', {**importer.settings, 'channel': ''}
+    for scene in found.scenes:
+        b = importer.bring(scene, channel, a.url or '', a.film, a.refresh)
+        ok(f'{"wrote" if b.new else "updated"} {rel(ops, b.path)}')
+        for n in b.notes:
+            warn(f'  {b.scene}: {n}')
+    if not found.scenes:
+        warn('that project has no scenes to bring in')
+    return 0
+
+
 # ── server ─────────────────────────────────────────────────────────────────────────────────
 
 
 def cmd_push(a, ops: Ops) -> int:
     waiting = [i for i in ops.items() if i.state == 'waiting']
     if waiting:
-        warn(f'{len(waiting)} page(s) have no publish time and stay behind ({SLUG} queue)')
+        warn(f'{len(waiting)} page(s) have no publish time and stay behind ({identity.COMMAND} queue)')
     changes = ops.git_changes()
     if changes:
         (fail if ops.site.deploy.get('require_commit') else warn)(f'{changes} uncommitted file(s) in {ops.project.root}')
         if ops.site.deploy.get('require_commit'):
             return 1
     if not (ops.site.deploy.get('host') or ops.site.deploy.get('ssh')):
-        return publish(ops.project, dry_run=a.dry_run)
+        if not a.dry_run and not ask(f'Publish {ops.name} to {ops.site.deploy.get("target") or "(nowhere yet)"}?', a.yes):
+            return 1
+        return publish(ops.project, dry_run=a.dry_run, ask=answer)
     if a.dry_run:
         folder, copies = build_copies(ops.project, print)
         ok(f'{len(copies)} copies in {folder}; nothing was uploaded')
@@ -264,7 +374,7 @@ def cmd_status(_a, ops: Ops) -> int:
     print(f'  last push  {s.current or "never"}')
     print(f'  serving    {s.live or "nothing"}')
     if not s.cron:
-        warn(f'  the scheduler is not installed: {SLUG} server setup')
+        warn(f'  the scheduler is not installed: {identity.COMMAND} server setup')
     for when, copy in s.upcoming[:8]:
         print(f'  next       {human(dt.datetime.fromtimestamp(when, dt.timezone.utc), ops.tz)}  {copy}')
     if s.free_kb:
@@ -305,19 +415,35 @@ def cmd_doctor(_a, ops: Ops) -> int:
     try:
         import textual
 
-        ok(f'textual    {textual.__version__} ({SLUG} tui)')
+        ok(f'textual    {textual.__version__} ({identity.COMMAND} tui)')
     except ImportError:
         warn('textual    not installed: the tui command needs it')
     try:
         s = ops.status()
         ok(f'server     {ops.server.host}, last push {s.current or "never"}')
         if not s.cron:
-            fail(f'scheduler  not installed: {SLUG} server setup')
+            fail(f'scheduler  not installed: {identity.COMMAND} server setup')
             good = False
     except DeployError as exc:
         fail(f'server     {exc}')
         good = False
     return 0 if good else 1
+
+
+def cmd_help(a, _cfg) -> int:
+    from ..helpdocs import Book, command
+    from ..paths import docs
+
+    return command(Book(docs(), NAME), a.words, identity.COMMAND)
+
+
+def cmd_gui(a, cfg: Config) -> int:
+    try:
+        from ..gui.main import run
+    except ImportError as exc:
+        fail(f'the window needs PySide6: pip install PySide6-Essentials ({exc})')
+        return 1
+    return run(a.which or a.site)
 
 
 def cmd_tui(_a, ops: Ops) -> int:
@@ -332,14 +458,20 @@ def cmd_tui(_a, ops: Ops) -> int:
 # ── parser ─────────────────────────────────────────────────────────────────────────────────
 
 
-def parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog=SLUG, description=f'{NAME} {__version__}: build, schedule and publish static sites')
-    ap.add_argument('-s', '--site', default='', help='a site name or folder (default: the one you are in, else the last used)')
+#: Other names for commands.
+ALIASES = {'preview': ['serve'], 'push': ['publish']}
+#: Commands a host application has its own way of doing.
+ALONE = ('init', 'sites', 'gui')
+
+
+def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog=program, description=f'{NAME} {__version__}: build, schedule and publish static sites')
+    ap.add_argument('-s', '--site', default='', help=argparse.SUPPRESS if hosted else 'a site name or folder (default: the one you are in, else the last used)')
     ap.add_argument('--version', action='version', version=f'{NAME} {__version__}')
     sub = ap.add_subparsers(dest='command', metavar='COMMAND')
 
     def add(name: str, fn, text: str, needs_site: bool = True):
-        p = sub.add_parser(name, help=text, description=text)
+        p = sub.add_parser(name, help=text, description=text, aliases=ALIASES.get(name, []), add_help=name != 'help')
         p.set_defaults(fn=fn, needs_site=needs_site)
         return p
 
@@ -350,6 +482,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument('--url', default='https://example.com/')
     p.add_argument('--name', help='short name for -s (default: the folder name)')
     p.add_argument('--timezone', help='e.g. America/Chicago')
+    p.add_argument('--plugins', help='comma-separated: brand (colours, fonts, logos), catalog (things you sell or publish)')
     p = add('sites', cmd_sites, 'list, add or forget sites', False)
     p.add_argument('action', nargs='?', choices=['list', 'add', 'remove'], default='list')
     p.add_argument('folder', nargs='?', help='add: the folder; remove: the name')
@@ -388,6 +521,29 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--yes', '-y', action='store_true')
 
+    p = add('cutaway', cmd_cutaway, 'make or update pages from a Cutaway scene or project')
+    p.add_argument('path', help="a project's folder, a scene's, or a .cutaway.json file")
+    p.add_argument('--url', help="the film's address, for one scene")
+    p.add_argument('--channel', metavar='URL', help='look for films with no address on this YouTube channel or playlist')
+    p.add_argument('--film', action='store_true', help='with no address, put the film itself in the page')
+    p.add_argument('--refresh', action='store_true', help='take the title, description, cast and transcript again')
+    p.add_argument('--offline', action='store_true', help='do not look anything up')
+    p.add_argument('--no-cast', action='store_true', help='no pages for the cast')
+
+    p = add('settings', cmd_settings, "show or change the site's settings")
+    p.add_argument('key', nargs='?')
+    p.add_argument('value', nargs='?')
+    p = add('glyphs', cmd_glyphs, 'the icons pages can use; add draws one as a file')
+    p.add_argument('action', nargs='?', choices=['list', 'add', 'check'], default='list')
+    p.add_argument('names', nargs='*', help='list: parts of a name; add: names')
+    p.add_argument('--colour', '--color', help='add: #rrggbb (default: the colour of the text around it)')
+    p.add_argument('--size', type=int, help='add: pixels')
+    p = add('catalog', cmd_catalog, 'the things you make, sell or publish')
+    p.add_argument('action', nargs='?', choices=['list', 'migrate'], default='list', help='migrate: from records/software and records/products')
+    p.add_argument('--dry-run', action='store_true')
+    p = add('brand', cmd_brand, 'colours, fonts and logos')
+    p.add_argument('action', nargs='?', choices=['show', 'check', 'css'], default='show')
+
     add('check', cmd_check, 'look for missing fields, files and links')
     p = add('build', cmd_build, 'build into dist/site')
     p.add_argument('--local', action='store_true', help='relative links, into dist/site-local, to open from disk')
@@ -409,11 +565,21 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument('--yes', '-y', action='store_true')
     add('doctor', cmd_doctor, 'check the tools, the site and the server')
     add('tui', cmd_tui, 'the full-screen interface')
+    p = add('gui', cmd_gui, 'the window', False)
+    p.add_argument('which', nargs='?', default='', metavar='SITE')
+    p = add('help', cmd_help, 'read or search the documentation', False)
+    p.add_argument('words', nargs='*', metavar='PAGE|WORDS')
+    if hosted:
+        for name in ALONE:
+            sub.choices.pop(name)
+        sub._choices_actions = [x for x in sub._choices_actions if x.dest not in ALONE]
     return ap
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = parser()
+def main(argv: list[str] | None = None, host=None, program: str = SLUG, name: str = '') -> int:
+    """``host`` is another application's project; the commands then act on it."""
+    identity.COMMAND = program
+    ap = parser(program, host is not None)
     a = ap.parse_args(argv)
     if not a.command:
         ap.print_help()
@@ -422,7 +588,12 @@ def main(argv: list[str] | None = None) -> int:
         cfg = Config.load()
         if not a.needs_site:
             return a.fn(a, cfg)
-        return a.fn(a, Ops(*cfg.open(a.site), cfg))
+        ops = Ops(name or host.root.name, host, cfg) if host is not None else Ops(*cfg.open(a.site), cfg)
+        ops.hosted = host is not None
+        return a.fn(a, ops)
+    except BrokenPipeError:
+        sys.stderr.close()
+        return 0
     except ERRORS as exc:
         fail(str(exc))
         return 1

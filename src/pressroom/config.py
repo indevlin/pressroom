@@ -49,6 +49,10 @@ class SiteConfig:
     #: Content types, added to and overriding the theme's.
     types: dict = field(default_factory=dict)
     owner: dict = field(default_factory=dict)
+    #: The brand folder, shared with whatever else uses it. Empty: brand/ beside site/.
+    brand: str = ''
+    #: How imported Cutaway scenes become pages.
+    cutaway: dict = field(default_factory=dict)
     path: Path | None = None
 
     @classmethod

@@ -1,0 +1,38 @@
+{#- Macros for made-to-order and general items. Import with
+    {% import "catalog/partials.html" as c %}. -#}
+
+{% macro price(p, site) -%}
+{%- if (site.params.catalog or {}).showPrices is not sameas false -%}
+{%- set l = p.params.listing or {} -%}
+{%- if l.price %}<span class="price">${{ "%.2f"|format(l.price) }}</span>{% if l.price_note %}<span class="price-note">{{ l.price_note }}</span>{% endif %}
+{%- elif l.price_from %}<span class="price">From ${{ "%.2f"|format(l.price_from) }}</span>
+{%- else %}<span class="price price-quote">Price on request</span>{% endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro availability(p, site) -%}
+{%- set l = p.params.listing or {} -%}
+{%- set mto = (site.params.catalog or {}).madeToOrderLabel or "Made to order" -%}
+{%- if l.sold_out %}<span class="availability availability-out">Sold out</span>
+{%- elif l.stock %}<span class="availability availability-stock">{{ l.stock }} in stock</span>
+{%- elif site.catalog_kind(p) == "made-to-order" %}<span class="availability availability-order">{{ mto }}{% if l.lead_time %} &middot; {{ l.lead_time }}{% endif %}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro card(p, site) -%}
+{%- set l = p.params.listing or {} -%}
+{%- set img = l.images[0] if l.images else "" -%}
+<article class="product-card">
+  <a href="{{ p.url|rel_url }}">
+    <div class="product-thumb">
+      {% if img %}<img src="{{ img|rel_url }}" alt="{{ p.title }}" loading="lazy">
+      {% else %}<div class="product-thumb-empty" aria-hidden="true">{{ p.title[:1] }}</div>{% endif %}
+    </div>
+    <h3 class="product-card-title">{{ p.title }}</h3>
+  </a>
+  {% if l.blurb or p.params.summary %}<p class="product-card-blurb">{{ l.blurb or p.params.summary }}</p>{% endif %}
+  <div class="product-card-meta">
+    {{ price(p, site) }}
+    {{ availability(p, site) }}
+  </div>
+</article>
+{%- endmacro %}

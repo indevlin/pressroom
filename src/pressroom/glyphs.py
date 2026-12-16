@@ -1,35 +1,156 @@
-"""Icons from the glyphs set, vendored under assets/glyphs/svg.
+"""The icon set: drawn from geometry in assets/glyphs, and from a site's own glyphs/ folder.
 
-Refresh with scripts/vendor-glyphs.sh after building the glyphs repo.
+    {{ glyph('mail') }}            in templates, inline and in the text's colour
+    {{< glyph "mail" >}}           in pages
+    place(site_dir, 'mail')        as a file, static/images/glyphs/mail.svg
+
+A source holds shapes only. Stroke, fill, caps and joins are added when it is drawn.
+Interface glyphs sit on a 24 x 24 grid; brand marks are filled and keep their own box.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
+import re
+import xml.etree.ElementTree as ET
+from html import escape
+from pathlib import Path
+from typing import Optional
 
 from markupsafe import Markup
 
 from .paths import bundled
 
+SVG_NS = 'http://www.w3.org/2000/svg'
+GRID = '0 0 24 24'
+NAME = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
+NUMBER = re.compile(r'^-?(\d+(\.\d*)?|\.\d+)$')
+PATH = re.compile(r'^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$')
+POINTS = re.compile(r'^[0-9.,\s-]+$')
+STROKED = ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+FILLED = ' fill="currentColor"'
+SHAPES = {
+    'path': {'d'},
+    'circle': {'cx', 'cy', 'r'},
+    'ellipse': {'cx', 'cy', 'rx', 'ry'},
+    'rect': {'x', 'y', 'width', 'height', 'rx', 'ry'},
+    'line': {'x1', 'y1', 'x2', 'y2'},
+    'polyline': {'points'},
+    'polygon': {'points'},
+}
+COLOUR = re.compile(r'^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)$')
 
-@lru_cache(maxsize=None)
-def svg(name: str) -> str:
-    path = bundled('assets', 'glyphs', 'svg', f'{name}.svg')
-    return path.read_text(encoding='utf-8').strip() if path.is_file() else ''
+
+class GlyphError(ValueError):
+    pass
 
 
-def names() -> list[str]:
-    folder = bundled('assets', 'glyphs', 'svg')
-    return sorted(p.stem for p in folder.glob('*.svg')) if folder.is_dir() else []
+def local(tag: str) -> str:
+    return tag.rsplit('}', 1)[-1]
 
 
-def glyph(name: str, cls: str = '', label: str = '') -> Markup:
-    """Inline SVG for templates: {{ glyph('mail') }}. Unknown names print nothing."""
-    body = svg(name)
+def shapes(parent: ET.Element, brand: bool, out: list[str]) -> list[str]:
+    for el in parent:
+        tag = local(el.tag)
+        if tag == 'g':
+            if el.attrib:
+                raise GlyphError('<g> may not carry attributes')
+            shapes(el, brand, out)
+            continue
+        if tag in ('title', 'desc'):
+            continue
+        if tag not in SHAPES:
+            raise GlyphError(f'<{tag}> is not allowed')
+        extra = set(el.attrib) - SHAPES[tag] - ({'fill-rule', 'clip-rule'} if brand else set())
+        if extra:
+            raise GlyphError(f'<{tag}> has attributes that are not allowed: {", ".join(sorted(extra))}')
+        for key, value in el.attrib.items():
+            rule = {'d': PATH, 'points': POINTS}.get(key) or (None if key.endswith('-rule') else NUMBER)
+            if rule and not rule.match(value.strip()):
+                raise GlyphError(f'<{tag}> {key} is not plain geometry')
+        out.append(f'<{tag}' + ''.join(f' {k}="{escape(el.attrib[k])}"' for k in sorted(el.attrib)) + '/>')
+    return out
+
+
+def draw(source: Path, brand: bool = False) -> str:
+    """One source as a complete <svg>. Raises GlyphError when it breaks the rules above."""
+    if not NAME.match(source.stem):
+        raise GlyphError('a name is lower-case words joined by hyphens')
+    try:
+        root = ET.fromstring(source.read_text(encoding='utf-8'))
+    except ET.ParseError as exc:
+        raise GlyphError(f'not well-formed: {exc}') from None
+    if local(root.tag) != 'svg':
+        raise GlyphError('the root element is not <svg>')
+    box = ' '.join(root.attrib.get('viewBox', '').split())
+    if len(box.split()) != 4 or not all(NUMBER.match(n) for n in box.split()):
+        raise GlyphError(f'bad viewBox {box!r}')
+    if not brand and box != GRID:
+        raise GlyphError(f'viewBox is {box!r}, not {GRID!r}')
+    body = shapes(root, brand, [])
     if not body:
-        # A glyph not in the set yet (brand marks arrive from their owners'
-        # kits): show the label as text so the link still reads.
-        return Markup('<span class="glyph-text">{}</span>').format(label) if label else Markup('')
-    attrs = f' class="glyph{(" " + cls) if cls else ""}" width="1em" height="1em"'
-    attrs += f' role="img" aria-label="{Markup.escape(label)}"' if label else ' aria-hidden="true"'
-    return Markup(body.replace('<svg ', f'<svg{attrs} ', 1))
+        raise GlyphError('no shapes')
+    return f'<svg xmlns="{SVG_NS}" viewBox="{box}"{FILLED if brand else STROKED}>{"".join(body)}</svg>'
+
+
+class Glyphs:
+    """The built-in set, with a site's own over it."""
+
+    def __init__(self, own: Optional[Path] = None):
+        self.folders = [(bundled('assets', 'glyphs', 'ui'), False), (bundled('assets', 'glyphs', 'brands'), True)]
+        if own:
+            self.folders = [(own, False), (own / 'brands', True), *self.folders]
+        self._drawn: dict[str, str] = {}
+
+    def names(self) -> list[str]:
+        return sorted({p.stem for folder, _ in self.folders for p in folder.glob('*.svg')})
+
+    def svg(self, name: str) -> str:
+        """The drawing, or nothing for a name that is not in the set."""
+        if name not in self._drawn:
+            found = next(((f / f'{name}.svg', b) for f, b in self.folders if NAME.match(name) and (f / f'{name}.svg').is_file()), None)
+            self._drawn[name] = draw(*found) if found else ''
+        return self._drawn[name]
+
+    def inline(self, name: str, cls: str = '', label: str = '') -> Markup:
+        body = self.svg(name)
+        if not body:
+            return Markup('<span class="glyph-text">{}</span>').format(label) if label else Markup('')
+        attrs = f' class="glyph{(" " + cls) if cls else ""}" width="1em" height="1em"'
+        attrs += f' role="img" aria-label="{Markup.escape(label)}"' if label else ' aria-hidden="true"'
+        return Markup(body.replace('<svg ', f'<svg{attrs} ', 1))
+
+    def check(self) -> list[str]:
+        problems = []
+        for folder, brand in self.folders:
+            for p in sorted(folder.glob('*.svg')):
+                try:
+                    draw(p, brand)
+                except GlyphError as exc:
+                    problems.append(f'{p.name}: {exc}')
+        return problems
+
+
+def for_site(site_dir: Path) -> Glyphs:
+    return Glyphs(Path(site_dir) / 'glyphs')
+
+
+def place(site_dir: Path, name: str, colour: str = '', size: int = 0) -> str:
+    """Draws a glyph into static/images/glyphs/ and returns its address."""
+    body = for_site(site_dir).svg(name)
+    if not body:
+        raise GlyphError(f'no glyph called {name!r}')
+    if colour:
+        if not COLOUR.match(colour):
+            raise GlyphError(f'{colour!r} is not a colour: give #rrggbb or a name')
+        body = body.replace('currentColor', colour)
+    if size:
+        body = body.replace('<svg ', f'<svg width="{size}" height="{size}" ', 1)
+    stem = name + (f'-{colour.lstrip("#").lower()}' if colour else '')
+    out = Path(site_dir) / 'static' / 'images' / 'glyphs' / f'{stem}.svg'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(body + '\n', encoding='utf-8')
+    return f'/images/glyphs/{stem}.svg'
+
+
+BUILT_IN = Glyphs()
+svg, names, glyph = BUILT_IN.svg, BUILT_IN.names, BUILT_IN.inline

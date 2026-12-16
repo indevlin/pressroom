@@ -1,4 +1,4 @@
-# Sites
+# Sites and pages
 
 ```
 site/
@@ -7,6 +7,9 @@ site/
   static/         copied as it is
   templates/      overrides of the theme's
   themes/         themes of the site's own
+  glyphs/         icons of your own
+brand/            colours, fonts, logos
+records/          the catalog
 build/  dist/     written by Pressroom; keep them out of git
 ```
 
@@ -23,7 +26,7 @@ timezone = "America/Chicago"       # for publish times; empty uses this computer
 description = "One sentence for search engines."
 footer = "&copy; {Year} Me"        # Markdown
 notice = ""                        # small print under the footer
-plugins = []                       # installed add-ons, by name
+plugins = ["brand"]                # brand, catalog, and installed add-ons by name
 
 [[menu]]
 name = "Archive"
@@ -47,7 +50,7 @@ email = "me@example.com"
 [mounts]                           # files outside the site, for the policy shortcode
 "policies/app.md" = "../../app/PRIVACY.md"
 
-[deploy]                           # docs/usage.md
+[deploy]                           # see Publishing
 ```
 
 `init` writes the cadence as a table of its own, `[sections.comic.cadence]`, with
@@ -108,7 +111,7 @@ fields = [
 ```
 
 Kinds: `text`, `number`, `date`, `list`, `flag`, `media` (a list of
-`{src, alt}`, where `src` can be a YouTube link), and `sequence` (one more than the section's highest).
+`{src, alt}`, where `src` can be a link to a video), and `sequence` (one more than the section's highest).
 `{today}`, `{date}` (the publish day) and `+Ny` (years later) work in defaults.
 A default that needs the publish day is filled when the page gets one.
 
@@ -122,7 +125,8 @@ HTML. Shortcodes are `{{< name arg key="value" >}}`:
 | `shot src= caption= alt= wide=` | an image with a caption |
 | `shots` … `/shots` | a row of them |
 | `business` | the owner's contact details |
-| `glyph "mail"` | an icon |
+| `glyph "mail"` | an [icon](glyphs.md) |
+| `video "https://…"` | a [video](videos.md) from elsewhere |
 | `policy "app" ["https://…/docs/"]` | a mounted document, word for word |
 
 `{{</* name */>}}` prints a shortcode without running it.

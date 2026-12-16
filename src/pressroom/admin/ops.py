@@ -6,11 +6,12 @@ import datetime as dt
 import re
 import shutil
 import subprocess
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .. import schedule, youtube
+from .. import embeds, glyphs, schedule
 from ..build import Builder
 from ..content import Page, load_content, urlize
 from ..deploy import Copy, Server, Status, push, server_for
@@ -45,8 +46,9 @@ class Item:
 
 
 class Ops:
-    def __init__(self, name: str, project, cfg: Config):
-        self.name, self.project, self.cfg = name, project, cfg
+    def __init__(self, name: str, project, cfg: Optional[Config] = None):
+        self.name, self.project, self.cfg = name, project, cfg or Config.load()
+        self.hosted = cfg is None
         self.reload()
         self._preview: Optional[Preview] = None
 
@@ -171,7 +173,7 @@ class Ops:
         return next((t for t in self.types.values() if t.section and t.section == page.section), None)
 
     def add_media(self, path: Path, files, poster: str = '') -> list[str]:
-        """Copies files in beside a bundle's index.md and lists them in its media field, with any YouTube links.
+        """Copies files in beside a bundle's index.md and lists them in its media field, with any video links.
 
         ``poster`` is the picture for the videos added, and the page's thumbnail.
         """
@@ -197,8 +199,8 @@ class Ops:
         added = []
         for file in files:
             if str(file).startswith(('http://', 'https://')):
-                if not youtube.video_id(file):
-                    raise OpError(f'{file}: not a link to a YouTube video')
+                if not embeds.find(file):
+                    raise OpError(f'{file}: not a link to a video on {", ".join(embeds.NAMES.values())}')
                 added.append(str(file))
             else:
                 added.append(bring(file))
@@ -208,7 +210,7 @@ class Ops:
             have = {m.get('src') if isinstance(m, dict) else m for m in listed}
             fresh = [{'src': n, 'alt': ''} for n in added if n not in have]
             for m in fresh:
-                if cover and (youtube.video_id(m['src']) or m['src'].lower().endswith(VIDEO)):
+                if cover and (embeds.find(m['src']) or m['src'].lower().endswith(VIDEO)):
                     m['poster'] = cover
             doc.data[ctype.media.key] = listed + fresh
             if cover and not doc.data.get('thumb'):
@@ -280,7 +282,8 @@ class Ops:
     # ── checks ─────────────────────────────────────────────────────────────────────────────
 
     def check(self) -> list[str]:
-        problems, framed = [], False
+        problems: list[str] = []
+        framed: dict[str, str] = {}
         for item in self.items():
             ctype = self.type_of(item.page)
             for f in ctype.fields if ctype else []:
@@ -296,20 +299,31 @@ class Ops:
                             problems.append(f'{item.slug}: {src} is not in its folder')
                         if isinstance(m, dict) and not m.get('alt'):
                             problems.append(f'{item.slug}: {src} has no alt text')
-                        if youtube.video_id(src):
-                            framed = True
+                        player = embeds.find(src, self.site.base_url)
+                        if player:
+                            framed[player.origin] = player.name
                             if not (isinstance(m, dict) and m.get('poster')) and not item.page.params.get('thumb'):
-                                problems.append(f'{item.slug}: the YouTube video has no poster, so lists and shared links have no picture')
+                                problems.append(f'{item.slug}: the {player.name} video has no poster, so lists and shared links have no picture')
                         elif str(src).startswith(('http://', 'https://')):
-                            problems.append(f'{item.slug}: {src} is not a link to a YouTube video')
+                            problems.append(f'{item.slug}: {src} is not a link to a video it can show')
             if item.state in ('scheduled', 'draft', 'waiting'):
                 text = item.path.read_text(encoding='utf-8')
                 for name in set(re.findall(r'(?<![\w:/])/([\w./-]+\.(?:png|jpe?g|webp|gif|mp4|webm|avif|svg))', text)):
                     if (self.project.site_dir / 'static' / name).is_file():
                         problems.append(f'{item.slug}: /{name} is in static/, which is public before the page is')
         csp = str(self.site.deploy.get('csp', ''))
-        if framed and csp and youtube.PLAYER not in csp:
-            problems.append(f'site.toml [deploy] csp blocks the YouTube player: add "frame-src {youtube.PLAYER}"')
+        for origin, name in framed.items() if csp else ():
+            if origin not in csp:
+                problems.append(f'site.toml [deploy] csp blocks the {name} player: add "frame-src {origin}"')
+        own = glyphs.for_site(self.project.site_dir)
+        problems += [f'site/glyphs/{p}' for p in own.check()]
+        known = set(own.names())
+        for path in sorted(self.content.rglob('*.md')):
+            for name in re.findall(r'\{\{<\s*glyph\s+"?([\w-]+)', path.read_text(encoding='utf-8')):
+                if name not in known:
+                    problems.append(f'{path.relative_to(self.content)}: no glyph called {name!r}')
+        for plugin in self.project.plugins():
+            problems += [f'{plugin.name or plugin.id}: {p}' for p in (plugin.checks(self.project) if hasattr(plugin, 'checks') else [])]
         b = Builder(self.project, out=self.project.build_dir / 'check')
         problems += b.build().warnings
         return problems
@@ -329,6 +343,8 @@ class Ops:
             self._preview = None
 
     def browse(self, url: str) -> bool:
+        if not self.cfg.browser:
+            return webbrowser.open(url)
         argv = self.cfg.browser_argv(url)
         if not shutil.which(argv[0]):
             return False
@@ -352,5 +368,7 @@ class Ops:
 
     def git_changes(self) -> Optional[int]:
         """Uncommitted files in the site's repository, or None outside one."""
+        if not shutil.which('git'):
+            return None
         p = subprocess.run(['git', '-C', str(self.project.root), 'status', '--porcelain'], capture_output=True, text=True)
         return len(p.stdout.splitlines()) if p.returncode == 0 else None

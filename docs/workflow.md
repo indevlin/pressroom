@@ -44,7 +44,7 @@ fields = [
 ```
 
 Colours and fonts go in `site/static/res/site.css`, and a header of your own in
-`site/templates/partials/masthead.html`: [themes.md](themes.md#webcomic). Write
+`site/templates/partials/masthead.html`: [Themes](themes.md#webcomic). Write
 `site/content/about.md`.
 
 ## 3. Add the cast

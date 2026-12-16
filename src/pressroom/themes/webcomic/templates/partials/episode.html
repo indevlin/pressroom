@@ -6,8 +6,9 @@
       {% for panel in episode.params.panels or [] %}
       {% set src = episode.asset(panel.src if panel is mapping else panel) %}
       {% set alt = panel.alt if panel is mapping else '' %}
-      {% if src|youtube %}
-      <iframe src="{{ src|youtube }}" title="{{ alt or episode.title }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      {% set player = src|embed %}
+      {% if player %}
+      <iframe{% if player.tall %} class="tall"{% endif %} src="{{ player.src }}" title="{{ alt or episode.title }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       {% elif src.lower().endswith(('.mp4', '.webm', '.mov')) %}
       <video controls playsinline preload="metadata"{% if panel.poster %} poster="{{ episode.asset(panel.poster)|rel_url }}"{% endif %}{% if alt %} aria-label="{{ alt }}"{% endif %}>
         <source src="{{ src|rel_url }}" type="video/{{ 'webm' if src.lower().endswith('.webm') else 'mp4' }}">

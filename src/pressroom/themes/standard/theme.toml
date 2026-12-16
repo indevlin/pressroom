@@ -1,1 +1,8 @@
 description = "Pages, news and lists in one column."
+
+[blocks]
+hero = ["Introduction (large)", "The site tagline and the front page text."]
+intro = ["Introduction", "The front page text."]
+news = ["Latest news", "The three newest news posts."]
+news_summaries = ["News with summaries", "The two newest posts with an excerpt."]
+recent = ["Recent pages", "The five newest pages anywhere on the site."]

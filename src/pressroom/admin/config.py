@@ -74,7 +74,7 @@ class Config:
         return name, project
 
     def editor_argv(self, *files: Path) -> list[str]:
-        chosen = self.editor or os.environ.get('VISUAL') or os.environ.get('EDITOR') or 'vi'
+        chosen = self.editor or os.environ.get('VISUAL') or os.environ.get('EDITOR') or ('notepad' if os.name == 'nt' else 'vi')
         return [*shlex.split(chosen), *(str(f) for f in files)]
 
     def browser_argv(self, url: str) -> list[str]:

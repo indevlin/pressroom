@@ -1,0 +1,38 @@
+{#- A category: software as cards under the filter chips, other goods as
+    product cards grouped by subcategory. -#}
+{% extends "base.html" %}
+{% block main %}
+{% set kind = site.catalog_kind(page) %}
+<div class="container">
+  {% if page.parent and not page.parent.is_home %}{% include "partials/breadcrumbs.html" %}{% endif %}
+  <div class="article-meta"><span class="title">{{ page.title }}</span></div>
+  <hr/>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>
+  {% elif page.description and page.origin == "catalog" %}<div class="article"><p>{{ page.description }}</p></div>{% endif %}
+  {% if kind == "software" %}
+    {% import "catalog/software_partials.html" as sw %}
+    {% set sorted = site.software_sorted(site.catalog_items(page)) %}
+    {{ sw.filters(page, site) }}
+    {% if sorted.new %}
+    <h2 class="catalog-group">New releases</h2>
+    <div class="sw-grid">{% for p in sorted.new %}{{ sw.card(p, site) }}{% endfor %}</div>
+    {% endif %}
+    {% if sorted.rest %}
+    <h2 class="catalog-group">{{ ("More " if sorted.new else "All ") ~ page.title|lower }}</h2>
+    <div class="sw-grid">{% for p in sorted.rest %}{{ sw.card(p, site) }}{% endfor %}</div>
+    {% endif %}
+    {% if not sorted.new and not sorted.rest %}<p class="empty-state">Nothing published yet.</p>{% endif %}
+  {% else %}
+    {% import "catalog/partials.html" as c %}
+    {% set groups = site.catalog_groups(page) %}
+    {% if groups %}
+      {% for name, found in groups %}
+      {% if name %}<h2 class="catalog-group"><a href="{{ (site.catalog_children(page)|selectattr("title", "equalto", name)|map(attribute="url")|first or page.url)|rel_url }}">{{ name }}</a></h2>{% endif %}
+      <div class="product-grid">{% for p in found %}{{ c.card(p, site) }}{% endfor %}</div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-state">Nothing listed yet.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

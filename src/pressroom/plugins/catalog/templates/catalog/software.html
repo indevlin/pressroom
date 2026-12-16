@@ -1,0 +1,69 @@
+{#- A software item. Every field shown is named here, so a key added to a
+    record cannot appear on the site by simply existing. -#}
+{% extends "base.html" %}
+{% import "catalog/software_partials.html" as sw %}
+{% block main %}
+{% set s = page.params.software or {} %}
+<div class="container">
+  {% include "partials/breadcrumbs.html" %}
+  <div class="sw-head">
+    {% if s.icon %}<img class="sw-icon sw-icon-xl" src="{{ s.icon|rel_url }}" alt="{{ page.link_title }} icon" width="112" height="112">{% endif %}
+    <div>
+      {{ sw.badges(page, site) }}
+      <h1 class="sw-title">{{ page.link_title }}</h1>
+      {% if page.link_title != page.title %}<p class="sw-fullname">{{ page.title }}</p>{% endif %}
+      {% if s.tagline %}<p class="sw-tagline">{{ s.tagline }}</p>{% endif %}
+    </div>
+  </div>
+
+  {% if s.hero %}
+  {% set set_ = s.hero.src|srcset %}
+  <figure class="sw-hero{% if s.hero.fit == 'contain' %} sw-hero-contain{% endif %}">
+    <a href="{{ s.hero.src|rel_url }}"><img src="{{ s.hero.src|rel_url }}"{% if set_ %} srcset="{{ set_ }}" sizes="(min-width: 1280px) 65vw, 100vw"{% endif %} alt="{{ s.hero.alt or s.hero.caption or page.link_title }}" loading="eager"></a>
+    {% if s.hero.caption %}<figcaption>{{ s.hero.caption|markdownify }}</figcaption>{% endif %}
+  </figure>
+  {% endif %}
+
+  <div class="sw-layout">
+    <div class="sw-body article">{{ page.content|safe }}</div>
+    <aside class="product-panel sw-panel">
+      {% if page.description %}<p>{{ page.description }}</p>{% endif %}
+      {{ sw.cta(page) }}
+      {% set terms = page.get_terms("platforms") %}
+      {% set price = site.software_price(page) %}
+      <table class="spec-table"><tbody>
+        {% if terms %}<tr><th scope="row">Platforms</th><td>{% for t in terms %}<a href="{{ t.url|rel_url }}">{{ t.term }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if s.requires %}<tr><th scope="row">Requires</th><td>{{ s.requires|markdownify }}</td></tr>{% endif %}
+        {% if price %}<tr><th scope="row">Price</th><td>{{ price|markdownify }}</td></tr>{% endif %}
+        {% if s.license %}<tr><th scope="row">License</th><td>{{ s.license|markdownify }}</td></tr>{% endif %}
+        {% if s.version %}<tr><th scope="row">Version</th><td>{{ s.version }}</td></tr>{% endif %}
+        {% if s.package %}<tr><th scope="row">Package</th><td>{{ s.package }}</td></tr>{% endif %}
+        {% if s.privacy %}<tr><th scope="row">Privacy</th><td><a href="{{ s.privacy|rel_url }}">Privacy policy</a></td></tr>{% endif %}
+      </tbody></table>
+    </aside>
+  </div>
+
+  {% if s.images %}
+  <h2 class="catalog-group">More screenshots</h2>
+  <div class="shots shots-gallery">
+    {% for i in s.images %}
+    <figure class="shot">
+      <a href="{{ i.src|rel_url }}"><img src="{{ i.src|rel_url }}" alt="{{ i.alt or i.caption }}" loading="lazy"></a>
+      {% if i.caption %}<figcaption>{{ i.caption|markdownify }}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if s.related %}
+  <h2 class="catalog-group">Works with</h2>
+  <div class="sw-grid">
+    {% for r in s.related %}{% set rp = site.catalog_item(r) %}{% if rp %}{{ sw.card(rp, site) }}{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="sw-terms">
+    {% for taxonomy in ["tags", "platforms"] %}{% include "partials/terms.html" %}{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -27,12 +27,10 @@ from urllib.parse import quote
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, TemplateNotFound, pass_context
 from markupsafe import Markup
 
-from . import __version__
 from . import markdown as md
-from . import schedule, youtube
+from . import embeds, glyphs, schedule, youtube
 from .config import SITE_FILE, SiteConfig
 from .content import Page, humanize, load_content, urlize
-from .identity import NAME
 from .paths import bundled
 from .shortcodes import Call, Processor
 
@@ -84,6 +82,30 @@ class Result:
     warnings: list[str] = field(default_factory=list)
 
 
+def default_home(host, plugins) -> list[str]:
+    """The front page's blocks while site.toml lists none."""
+    blocks = None
+    for plugin in plugins:
+        hook = getattr(plugin, 'default_home', None)
+        blocks = (hook(host) if hook else None) or blocks
+    return blocks or ['intro', 'news']
+
+
+def home_blocks(host, theme: str) -> list:
+    """Every block the front page can have: the theme's, then the plugins'. None for a theme that lays it out itself."""
+    from .plugin import HomeBlock
+
+    found: dict[str, HomeBlock] = {}
+    for folder in reversed(theme_chain(theme, host.site_dir)):
+        info = theme_info(folder)
+        if info.get('front_page') == 'fixed':
+            return []
+        found.update({k: HomeBlock(k, *v) for k, v in info.get('blocks', {}).items()})
+    for plugin in host.plugins():
+        found.update({b.id: b for b in (plugin.home_blocks() if hasattr(plugin, 'home_blocks') else [])})
+    return list(found.values())
+
+
 class SiteView:
     """What templates see as ``site``."""
 
@@ -100,7 +122,6 @@ class SiteView:
         self.social = builder.ws.profile.social
         self.now = builder.now.astimezone(builder.tz)
         self.year = self.now.year
-        self.generator = f'{NAME} {__version__}'
         self.css: list[str] = []
         self.preview = builder.preview
         self.version = ''
@@ -115,11 +136,7 @@ class SiteView:
 
     @property
     def default_home(self) -> list[str]:
-        blocks = None
-        for plugin in self._b.plugins:
-            hook = getattr(plugin, 'default_home', None)
-            blocks = (hook(self._b.ws) if hook else None) or blocks
-        return blocks or ['intro', 'news']
+        return default_home(self._b.ws, self._b.plugins)
 
     @property
     def pages(self) -> list[Page]:
@@ -588,11 +605,10 @@ class Builder:
             by_weight=by_weight,
             srcset=self.images.srcset,
             youtube=youtube.player,
+            embed=lambda v: embeds.find(v, self.config.base_url),
             urlquery=lambda v: quote(str(v or '')),
         )
-        from .glyphs import glyph
-
-        env.globals.update(glyph=glyph, site=None)
+        env.globals.update(glyph=glyphs.for_site(self.site_dir).inline, site=None)
         return env
 
     def template_for(self, p: Page) -> str:
@@ -691,7 +707,6 @@ class Builder:
             f'    <title>{_html.escape(title)}</title>',
             f'    <link>{base}{p.path}</link>',
             f'    <description>Recent content on {_html.escape(self.config.title)}</description>',
-            f'    <generator>{_html.escape(self.view.generator)}</generator>',
             f'    <language>{self.config.language}</language>',
             f'    <atom:link href="{base}{p.path}index.xml" rel="self" type="application/rss+xml" />',
         ]

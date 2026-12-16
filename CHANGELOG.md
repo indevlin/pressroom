@@ -4,6 +4,45 @@ Last updated: 20261215
 
 ---
 
+## Unreleased
+
+### Added: a window
+- `pressroom gui`: pages and every content type, catalog, brand, icons, schedule, publishing and settings, with a Help menu.
+- A preview, publishing and the import of films run beside it without blocking it.
+
+### Added: catalog and brand
+- Both are parts of Pressroom now, turned on with `plugins = ["brand", "catalog"]`. `brand` in site.toml points a site at a brand folder it shares with another application.
+- Fields Pressroom doesn't know, such as costs, are kept in a catalog item and never published.
+
+### Added: icons in full
+- The icons are drawn from their sources when they're used. `pressroom glyphs` lists them, and `glyphs add` puts one in the site as a file.
+- A site can have its own in `site/glyphs/`.
+
+### Added: films from Cutaway
+- `pressroom cutaway PATH` makes pages from a scene or a whole project, with poster, transcript, cast and the film's address. Addresses can be looked up on a YouTube channel or playlist by title.
+
+### Added: videos from Twitch, TikTok, Instagram and Vimeo
+- Beside YouTube, in media fields and with the `video` shortcode. Upright videos get an upright frame, and a YouTube link's start time is kept.
+
+### Added: publishing by SFTP
+- `target = "sftp://user@host/folder"` publishes to any web host, with no rsync or ssh installed. Only changed files are sent.
+
+### Added: documentation
+- docs/index.md, in the window's Help menu, under `?` in the terminal interface, and as `pressroom help`.
+- The terminal interface also has settings, icons, the import from Cutaway and switching between sites.
+
+### Added: an interface for other applications
+- `pressroom.api` lists the panels, actions, settings, commands and help an application shows for its own projects, with a version it can check.
+
+### Changed
+- Built sites no longer name the program that made them.
+- `push` to a plain folder asks first, as it does for a server. `--yes` skips it.
+- `publish` is another name for `push`, and `serve` for `preview`.
+- The build scripts use the active Python environment, and there is one for Windows.
+- `init` accepts a title with a colon in it.
+
+---
+
 ## Released in 20261215
 
 ### Added: a walkthrough

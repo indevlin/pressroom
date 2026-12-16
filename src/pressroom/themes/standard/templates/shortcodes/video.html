@@ -1,0 +1,8 @@
+{#- {{< video "https://youtu.be/..." title="..." >}}: a player for a video on another site, or for a file of the page's or the site's. -#}
+{% set player = args[0]|embed %}
+{% set box = 'width:100%;max-width:420px;aspect-ratio:9/16' if player and player.tall else 'width:100%;aspect-ratio:16/9' %}
+{% if player %}
+<figure class="video"><iframe src="{{ player.src }}" title="{{ kw.title or page.title }}" style="{{ box }};border:0" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if kw.caption %}<figcaption>{{ kw.caption }}</figcaption>{% endif %}</figure>
+{% else %}
+<figure class="video"><video controls playsinline preload="metadata"{% if kw.poster %} poster="{{ page.asset(kw.poster)|rel_url }}"{% endif %} aria-label="{{ kw.title or page.title }}" style="width:100%"><source src="{{ page.asset(args[0])|rel_url }}"></video>{% if kw.caption %}<figcaption>{{ kw.caption }}</figcaption>{% endif %}</figure>
+{% endif %}

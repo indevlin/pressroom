@@ -1,0 +1,50 @@
+{#- A made-to-order or general item. Every field shown is named here; costs never reach this
+    template, and it would not print them if they did. -#}
+{% extends "base.html" %}
+{% import "catalog/partials.html" as c %}
+{% block main %}
+{% set l = page.params.listing or {} %}
+<div class="container">
+  {% include "partials/breadcrumbs.html" %}
+  <div class="article-meta"><span class="title">{{ page.title|markdownify }}</span></div>
+  <hr/>
+  <div class="product-layout">
+    {% if l.images %}
+    <div class="product-gallery">
+      {% for src in l.images %}
+      <figure{% if loop.first %} class="primary"{% endif %}>
+        <img src="{{ src|rel_url }}" alt="{{ page.title }}" loading="{{ 'eager' if loop.first else 'lazy' }}">
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <aside class="product-panel">
+      {{ c.price(page, site) }}
+      <div style="margin:0.5rem 0 1rem;">{{ c.availability(page, site) }}</div>
+      {% if l.blurb or page.params.summary %}<p>{{ l.blurb or page.params.summary }}</p>{% endif %}
+      {% if l.order_url %}
+        <a class="btn btn-primary" href="{{ l.order_url }}">Order this item</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ ((site.params.catalog or {}).enquirePath or '/contact/')|rel_url }}?item={{ page.title|urlquery }}">Enquire about this item</a>
+      {% endif %}
+      {% if l.sku %}<p class="product-sku">SKU {{ l.sku }}</p>{% endif %}
+    </aside>
+    <div class="product-body">
+      {{ page.content|safe }}
+      {% set specs = [("Dimensions", l.dimensions), ("Finish", l.finish), ("Weight", l.weight), ("Lead time", l.lead_time), ("Shipping", l.shipping)]|selectattr(1)|list %}
+      {% if specs %}
+      <h2>Specifications</h2>
+      <table class="spec-table"><tbody>
+        {% for k, v in specs %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+      {% set mats = page.params.product.materials if page.params.product else [] %}
+      {% if mats %}
+      <h2>Materials</h2>
+      <ul class="material-list">{% for m in mats %}<li>{{ m }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  </div>
+  {% with taxonomy = "tags" %}{% include "partials/terms.html" %}{% endwith %}
+</div>
+{% endblock %}

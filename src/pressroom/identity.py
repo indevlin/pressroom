@@ -6,3 +6,6 @@ SLUG = 'pressroom'
 ENV_PREFIX = SLUG.upper()
 #: Entry point group add-on plugins register under.
 PLUGIN_GROUP = f'{SLUG}.plugins'
+
+#: What to type to run a command. A host application sets its own.
+COMMAND = SLUG

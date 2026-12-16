@@ -16,11 +16,14 @@ dependencies = [
     "markdown-it-py>=3.0",
     "mdit-py-plugins>=0.4",
     "Pillow>=10.0",
+    "rich>=13.0",
     "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
+gui = ["PySide6-Essentials>=6.10.1"]
 tui = ["textual>=0.80"]
+sftp = ["paramiko>=3.4"]
 
 [project.scripts]
 pressroom = "pressroom.admin.cli:main"
@@ -29,7 +32,7 @@ pressroom = "pressroom.admin.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pressroom = ["assets/**/*", "themes/**/*", "host/*"]
+pressroom = ["assets/**/*", "themes/**/*", "host/*", "gui/*.svg", "plugins/**/templates/**/*", "plugins/**/static/**/*"]
 
 [tool.setuptools.dynamic]
 version = { file = "version" }

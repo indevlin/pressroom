@@ -149,3 +149,4 @@ footer p { margin: 0 0 0.75rem; max-width: 85ch; }
 @media print {
   .menu, .controls { display: none; }
 }
+.panels iframe.tall { aspect-ratio: 9 / 16; width: min(100%, 420px); }

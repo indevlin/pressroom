@@ -1,0 +1,126 @@
+{#- Macros for software items. Import with
+    {% import "catalog/software_partials.html" as sw %}. -#}
+
+{% macro badges(p, site) -%}
+{%- set cfg = site.params.software or {} -%}
+{%- set tags = p.params.tags or [] -%}
+{%- set new = (cfg.newReleaseTag or "New Releases") in tags -%}
+{%- set dev = (cfg.inDevelopmentTag or "In Development") in tags -%}
+{%- set soon = not (p.params.software and p.params.software.url) -%}
+{%- if new or dev or soon -%}
+<span class="sw-badges">
+  {%- if new %}<span class="badge badge-new">New release</span>{% endif -%}
+  {%- if dev %}<span class="badge badge-dev">In development</span>{% endif -%}
+  {%- if soon and not dev %}<span class="badge badge-soon">Coming soon</span>{% endif -%}
+</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro platforms(p) -%}
+{%- set terms = p.get_terms("platforms") -%}
+{%- if terms -%}
+<ul class="sw-platforms" aria-label="Platforms">
+  {%- for t in terms %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a></li>{% endfor -%}
+</ul>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro cta(p, details=false) -%}
+{%- set s = p.params.software -%}
+{%- if s -%}
+<div class="sw-cta">
+  {%- if s.url %}
+  <a class="btn btn-primary" href="{{ s.url }}" rel="noopener">{{ s.url_label or "Get it" }}</a>
+  {%- else %}
+  <span class="btn btn-disabled" aria-disabled="true">{{ s.pending_label or "Coming soon" }}</span>
+  {%- endif %}
+  {%- if details %}
+  <a class="btn" href="{{ p.url|rel_url }}">Details</a>
+  {%- else %}
+  {%- for l in s.links or [] %}
+  <a class="btn" href="{{ l.url }}" rel="noopener">{{ l.label }}</a>
+  {%- endfor %}
+  {%- endif %}
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro card(p, site) -%}
+{%- set s = p.params.software or {} -%}
+<article class="sw-card">
+  <a class="sw-card-link" href="{{ p.url|rel_url }}">
+    <div class="sw-card-head">
+      {%- if s.icon %}
+      <img class="sw-icon" src="{{ s.icon|rel_url }}" alt="" width="64" height="64" loading="lazy">
+      {%- else %}
+      <span class="sw-icon sw-icon-empty" aria-hidden="true">{{ p.link_title[:1] }}</span>
+      {%- endif %}
+      <div>
+        <h3 class="sw-card-title">{{ p.link_title }}</h3>
+        {% if s.tagline %}<p class="sw-card-tagline">{{ s.tagline }}</p>{% endif %}
+      </div>
+    </div>
+  </a>
+  {% if p.description %}<p class="sw-card-blurb">{{ p.description }}</p>{% endif %}
+  <div class="sw-card-meta">
+    {{ platforms(p) }}
+    {{ badges(p, site) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro feature(p, site) -%}
+{%- set s = p.params.software or {} -%}
+<article class="sw-feature">
+  {%- if s.hero %}
+  <a class="sw-feature-art{% if s.hero.fit == 'contain' %} sw-feature-art-contain{% endif %}" href="{{ p.url|rel_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{{ s.hero.src|rel_url }}" alt="" loading="eager">
+  </a>
+  {%- endif %}
+  <div class="sw-feature-body">
+    <div class="sw-card-head">
+      {%- if s.icon %}
+      <img class="sw-icon sw-icon-lg" src="{{ s.icon|rel_url }}" alt="" width="80" height="80">
+      {%- endif %}
+      <div>
+        {{ badges(p, site) }}
+        <h2 class="sw-feature-title"><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a></h2>
+        {% if s.tagline %}<p class="sw-card-tagline">{{ s.tagline }}</p>{% endif %}
+      </div>
+    </div>
+    {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+    {{ platforms(p) }}
+    {{ cta(p, true) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{#- Chips: all items of the software category, each subcategory, then the
+    tag filters site.toml lists under [params.software] filters. -#}
+{% macro filters(current, site) -%}
+{%- set top = site.catalog_top(current) if (current.params.catalog and current.kind == "section") else none -%}
+{%- if not top -%}{%- set tops = site.catalog_tops("software") -%}{%- set top = tops[0] if tops else none -%}{%- endif -%}
+{%- if top -%}
+{%- set all = site.catalog_items(top) -%}
+<nav class="sw-filters" aria-label="Filter {{ top.title|lower }}">
+  <a class="chip{% if current is sameas top %} chip-active{% endif %}" href="{{ top.url|rel_url }}"{% if current is sameas top %} aria-current="page"{% endif %}>All {{ top.title|lower }} <span class="chip-count">{{ all|length }}</span></a>
+  {%- for child in site.catalog_children(top) %}
+    {%- set n = site.catalog_items(child)|length -%}
+    {%- if n > 0 %}
+  <a class="chip{% if current is sameas child %} chip-active{% endif %}" href="{{ child.url|rel_url }}"{% if current is sameas child %} aria-current="page"{% endif %}>{{ child.title }} <span class="chip-count">{{ n }}</span></a>
+    {%- else %}
+  <span class="chip chip-empty" title="Nothing here yet">{{ child.title }} <span class="chip-count">0</span></span>
+    {%- endif %}
+  {%- endfor %}
+  {%- for f in ((site.params.software or {}).filters or []) if f.taxonomy != "categories" %}
+    {%- set term = site.get_page(f.taxonomy ~ "/" ~ (f.term|urlize)) -%}
+    {%- set n = (term.pages|selectattr("section", "equalto", top.section)|list|length) if term else 0 -%}
+    {%- if term and n > 0 %}
+  <a class="chip{% if current is sameas term %} chip-active{% endif %}" href="{{ term.url|rel_url }}"{% if current is sameas term %} aria-current="page"{% endif %}>{{ f.term }} <span class="chip-count">{{ n }}</span></a>
+    {%- else %}
+  <span class="chip chip-empty" title="Nothing here yet">{{ f.term }} <span class="chip-count">0</span></span>
+    {%- endif %}
+  {%- endfor %}
+</nav>
+{%- endif -%}
+{%- endmacro %}

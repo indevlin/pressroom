@@ -28,7 +28,6 @@
   {% if desc %}<meta property="og:description" content="{{ desc|truncate_text(200) }}">{% endif %}
   {% if img %}<meta property="og:image" content="{{ img|abs_url }}">
   <meta name="twitter:card" content="summary_large_image">{% endif %}
-  <meta name="generator" content="{{ site.generator }}">
   {% if site.version %}<meta name="version" content="{{ site.version }}">{% endif %}
   <script src="{{ '/res/webcomic.js'|rel_url }}" defer></script>
   {% include "partials/head_extra.html" ignore missing %}

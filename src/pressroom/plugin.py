@@ -7,6 +7,7 @@ methods below and treats a missing one as empty.
 from __future__ import annotations
 
 import importlib
+from dataclasses import dataclass
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Callable, Optional
@@ -14,8 +15,36 @@ from typing import Callable, Optional
 from .identity import PLUGIN_GROUP
 
 
+#: Plugins that come with the package: site.toml plugins lists the ones a site uses.
+BUILT_IN = ('brand', 'catalog')
+
+
+@dataclass
+class HomeBlock:
+    """A section of the front page: template blocks/<id>.html."""
+
+    id: str
+    title: str
+    summary: str
+
+
 class SitePlugin:
     id: str = ''
+    name: str = ''
+    summary: str = ''
+    glyph: str = 'package'
+    #: Other plugins this one needs.
+    requires: tuple[str, ...] = ()
+
+    def initialise(self, host) -> None:
+        """Creates what a site needs when the plugin is first turned on."""
+
+    def home_blocks(self) -> list[HomeBlock]:
+        return []
+
+    def checks(self, host) -> list[str]:
+        """Problems to report, one line each."""
+        return []
 
     def folder(self) -> Path:
         return Path(importlib.import_module(type(self).__module__).__file__).resolve().parent
@@ -59,11 +88,18 @@ class SitePlugin:
         return None
 
 
+def built_in(name: str) -> SitePlugin:
+    return importlib.import_module(f'{__package__}.plugins.{name}').PLUGIN
+
+
 def installed(names: list[str]) -> list[SitePlugin]:
     """The named add-on plugins, in order. Raises LookupError for one that is missing."""
     found = {ep.name: ep for ep in entry_points(group=PLUGIN_GROUP)}
     out = []
     for name in names:
+        if name in BUILT_IN:
+            out.append(built_in(name))
+            continue
         if name not in found:
             raise LookupError(f'plugin {name!r} is not installed')
         cls = found[name].load()

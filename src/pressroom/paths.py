@@ -27,3 +27,9 @@ def bundled(*parts: str) -> Path:
     if not candidate.exists() and meipass:
         candidate = Path(meipass, SLUG, *parts)
     return candidate
+
+
+def docs() -> Path:
+    """The documentation: inside a built package, else beside src/."""
+    inside = bundled('docs')
+    return inside if inside.is_dir() else Path(__file__).resolve().parent.parent.parent / 'docs'

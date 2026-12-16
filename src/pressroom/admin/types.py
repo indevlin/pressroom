@@ -44,6 +44,8 @@ class Field:
 class ContentType:
     id: str
     label: str = ''
+    plural: str = ''  # its name in lists and menus
+    glyph: str = 'file-text'
     section: str = ''
     bundle: bool = False
     name: str = '{slug}'
@@ -65,7 +67,7 @@ class ContentType:
 
 BASIC = {
     'page': {'label': 'Page', 'fields': [{'key': 'description', 'label': 'Description'}]},
-    'post': {'label': 'News post', 'section': 'news', 'fields': [{'key': 'tags', 'kind': 'list'}]},
+    'post': {'label': 'News post', 'plural': 'News', 'glyph': 'newspaper', 'section': 'news', 'fields': [{'key': 'tags', 'kind': 'list'}]},
 }
 
 
@@ -85,6 +87,7 @@ def load(project, config) -> dict[str, ContentType]:
         known = {k: v for k, v in data.items() if k in ContentType.__dataclass_fields__ and k != 'fields'}
         out[key] = ContentType(id=key, fields=fields, **known)
         out[key].label = out[key].label or key.capitalize()
+        out[key].plural = out[key].plural or f'{out[key].label}s'
     return out
 
 
