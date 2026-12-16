@@ -1,10 +1,10 @@
 # pressroom CHANGELOG
 
-Last updated: 20261215
+Last updated: 20261216
 
 ---
 
-## Unreleased
+## Released in 20261216
 
 ### Added: a window
 - `pressroom gui`: pages and every content type, catalog, brand, icons, schedule, publishing and settings, with a Help menu.
