@@ -11,6 +11,7 @@ gets an RSS feed (index.xml); the site gets sitemap.xml and robots.txt.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import html as _html
 import json
 import os
@@ -219,6 +220,9 @@ def rebase(html: str, base: str) -> str:
     return _REL.sub(lambda m: f'{m.group(1)}{base}{m.group(2)}{m.group(3)}', html or '')
 
 
+#: A stylesheet, script or image a page loads from the site itself.
+_LOADED = re.compile(r'(<(?:link|script|img)\b[^>]*?\s(?:href|src)=")(/(?!/)[^"?#]+\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico))(")', re.I)
+
 _REL = re.compile(r'(\b(?:src|href|poster)=")(?!/|#|[a-z][a-z0-9+.-]*:)([^"]+)(")')
 
 
@@ -289,6 +293,8 @@ class Builder:
         self.ordered: dict[str, list[Page]] = {}
         self.asset_sources: dict[str, Path] = {}
         self._outputs: set[str] = set()
+        self._stamps: dict[str, str] = {}
+        self._base_path = ''
         self.md = md.make(unsafe_html=self.config.markdown.get('unsafe_html', True), typographer=self.config.markdown.get('typographer', True))
         self.shortcode_funcs: dict = {'policy': policy_shortcode}
         for p in self.plugins:
@@ -557,6 +563,7 @@ class Builder:
         )
         base_path = '/' + self.config.base_url.split('://', 1)[-1].split('/', 1)[-1] if '://' in self.config.base_url else self.config.base_url
         base_path = base_path.rstrip('/')
+        self._base_path = base_path
 
         def rel_url(value) -> str:
             v = str(value or '')
@@ -689,7 +696,24 @@ class Builder:
 
     def render_page(self, p: Page) -> str:
         template = self.env.get_template(self.template_for(p))
-        return template.render(page=p, site=self.view)
+        return self.stamp(template.render(page=p, site=self.view))
+
+    def stamp(self, html: str) -> str:
+        """Adds ?v=HASH to the styles, scripts and images a page loads, so a cache never
+        serves an old copy of one that changed."""
+        if self.local:
+            return html
+
+        def version(m):
+            rel = m.group(2).removeprefix(self._base_path).lstrip('/')
+            if rel not in self._stamps:
+                path = self.out / rel
+                known = rel in self._outputs and path.is_file()
+                self._stamps[rel] = hashlib.sha256(path.read_bytes()).hexdigest()[:8] if known else ''
+            v = self._stamps[rel]
+            return f'{m.group(1)}{m.group(2)}?v={v}{m.group(3)}' if v else m.group(0)
+
+        return _LOADED.sub(version, html)
 
     def feed(self, p: Page) -> str:
         if p.kind == 'home':
@@ -825,7 +849,7 @@ class Builder:
         if not self.output_exists('404.html'):
             try:
                 t = self.env.get_template('404.html')
-                self.write('404.html', t.render(page=Page(kind='page', path='/404.html', params={'title': 'Page not found'}), site=self.view))
+                self.write('404.html', self.stamp(t.render(page=Page(kind='page', path='/404.html', params={'title': 'Page not found'}), site=self.view)))
                 count += 1
             except TemplateNotFound:
                 pass

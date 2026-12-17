@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import re
 
 import pytest
 
@@ -95,7 +96,7 @@ def test_sequence_neighbours_and_front_page(make):
     assert order[1].prev is order[0] and order[1].next is order[2] and order[0].last is order[2]
     assert json.loads((out / 'comic/pages.json').read_text()) == ['/comic/0001-e/', '/comic/0002-e/', '/comic/0010-e/']
     home = (out / 'index.html').read_text()
-    assert 'Episode 10' in home and 'src="/comic/0010-e/p10.png"' in home
+    assert 'Episode 10' in home and 'src="/comic/0010-e/p10.png?v=' in home
     middle = (out / 'comic/0002-e/index.html').read_text()
     assert 'href="/comic/0001-e/" rel="prev"' in middle and 'href="/comic/0010-e/" rel="next"' in middle
     assert 'https://t.example/comic/0010-e/p10.png' in (out / 'comic/index.xml').read_text()
@@ -133,3 +134,19 @@ def test_dot_files_a_web_server_reads(make):
     out = Builder(project).build().out
     assert (out / '.htaccess').is_file() and (out / '.well-known/security.txt').is_file()
     assert not (out / '.DS_Store').exists() and not (out / '.git').exists()
+
+
+def test_changed_files_get_a_new_address(make):
+    project, put = make('standard')
+    put('static/res/site.css', 'a{}')
+    put('static/images/x.png', b'one')
+    put('content/a.md', '---\ntitle: A\n---\n\n![x](/images/x.png) [big](/images/x.png) ![y](https://example.com/y.png) ![z](/images/none.png)\n')
+    page = lambda: (Builder(project).build().out / 'a/index.html').read_text()  # noqa: E731
+    first = page()
+    css, png = re.search(r'/res/default\.css\?v=\w{8}"', first), re.search(r'src="/images/x\.png\?v=(\w{8})"', first)
+    assert css and png and 'href="/images/x.png"' in first
+    assert 'src="https://example.com/y.png"' in first and 'src="/images/none.png"' in first
+    put('static/images/x.png', b'two')
+    assert f'x.png?v={png[1]}' not in page() and css[0] in page()
+    local = (Builder(project, local=True).build().out / 'a/index.html').read_text()
+    assert '?v=' not in local

@@ -96,3 +96,10 @@ On the server:
     r0/ r1/ r2/                          complete copies of the site
   log
 ```
+
+## Caches
+
+Pages load each stylesheet, script and image with a version made from its contents,
+as in `/res/site.css?v=1a2b3c4d`. When a file changes so does its address, and
+browsers and services such as Cloudflare fetch the new one. Pages themselves have no
+version: don't have a service cache HTML, or clear it after a push.

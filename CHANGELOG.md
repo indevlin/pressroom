@@ -6,6 +6,9 @@ Last updated: 20261216
 
 ## Unreleased
 
+### Fixed: old styles after a push
+- Pages load styles, scripts and images with a version that changes when the file does, so no cache serves an old copy.
+
 ### Fixed
 - `.htaccess` and `.well-known/` in `static/` are published. They were left out of the build, and `push` removed them from the server.
 
