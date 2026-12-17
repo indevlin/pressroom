@@ -4,7 +4,7 @@ Last updated: 20261216
 
 ---
 
-## Unreleased
+## Released in 20261216
 
 ### Added: folders
 - **Pages** shows everything in `content/` as a tree, posts included, with each page's own fields. Folders can be made, and pages and folders moved by dragging, renamed, copied and deleted.
@@ -23,8 +23,6 @@ Last updated: 20261216
 - What is deleted in the window goes to the wastebasket if the computer has one.
 - `scripts/build.sh` and `build.ps1` put the binary, an archive and its checksums in `dist/`, as `Pressroom-VERSION-PLATFORM`. It's only installed with `--install`; before, it always was. `--deps`, `--check`, `--clean` and `--no-archive` are the same on every platform.
 - A page's old address never replaces another page that is there now; `check` says so.
-
-## Released in 20261216
 
 ### Fixed: old styles after a push
 - Pages load styles, scripts and images with a version that changes when the file does, so no cache serves an old copy.
