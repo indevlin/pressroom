@@ -29,7 +29,7 @@ First found wins: the site, the theme, its parents, then plugins.
 ## What templates see
 
 `page`: title, link_title, description, date, params, content, summary, url,
-path, pages, regular_pages, ancestors, get_terms(taxonomy), asset(name),
+path, pages, regular_pages, ancestors, children (the terms inside a term), get_terms(taxonomy), asset(name),
 number, first, prev, next, last, scheduled (previews only).
 
 `site`: title, config, params, menu, business, social, pages, year, now,

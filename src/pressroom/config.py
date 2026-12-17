@@ -35,6 +35,8 @@ class SiteConfig:
     home: list[str] = field(default_factory=list)
     menu: list[MenuItem] = field(default_factory=list)
     taxonomies: dict[str, str] = field(default_factory=lambda: {'category': 'categories', 'tag': 'tags'})
+    #: Taxonomies whose terms can hold others, written 'Projects/Garden'.
+    nested: list[str] = field(default_factory=lambda: ['categories'])
     params: dict = field(default_factory=dict)
     #: Files from outside the site, by the name templates and shortcodes use.
     mounts: dict[str, str] = field(default_factory=dict)
@@ -73,6 +75,8 @@ class SiteConfig:
                 continue
             value = getattr(self, name)
             if value in ('', [], {}, None) and name not in ('title', 'base_url', 'theme'):
+                continue
+            if name == 'nested' and value == ['categories']:
                 continue
             out[name] = value
         if self.menu:

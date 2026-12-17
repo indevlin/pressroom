@@ -17,8 +17,9 @@ from ..config import SiteConfig
 from ..deploy import DeployError, build_copies, publish, size
 from ..project import Project, ProjectError
 from ..schedule import ScheduleError, human
-from . import vhost
+from . import files, vhost
 from .config import Config, ConfigError
+from .labels import Labels
 from .ops import OpError, Ops
 
 TTY = sys.stdout.isatty()
@@ -120,7 +121,7 @@ def cmd_new(a, ops: Ops) -> int:
             fail(f'--set takes KEY=VALUE, not {pair!r}')
             return 2
         values[key] = value
-    path = ops.new(a.type, a.title, values, tuple(a.media or ()), a.publish or '', a.draft, a.poster or '')
+    path = ops.new(a.type, a.title, values, tuple(a.media or ()), a.publish or '', a.draft, a.poster or '', a.folder or '')
     ok(f'wrote {rel(ops, path)}')
     if not a.no_edit and sys.stdin.isatty():
         ops.edit(path)
@@ -147,6 +148,82 @@ def cmd_list(a, ops: Ops) -> int:
 def cmd_edit(a, ops: Ops) -> int:
     item = ops.find(a.page)
     print(f'{item.slug}: ' + ('changed' if ops.edit(item.path) else 'no change'))
+    return 0
+
+
+# ── folders and categories ─────────────────────────────────────────────────────────────────
+
+
+def place(ops: Ops, which: str) -> Path:
+    """A folder of content/ by its path, or a page as find() takes it."""
+    rel_ = which.strip().strip('/')
+    path = ops.content / rel_
+    if '..' not in Path(rel_).parts and path.is_dir() and not (path / 'index.md').is_file():
+        return path
+    return ops.find(which).path
+
+
+def cmd_tree(_a, ops: Ops) -> int:
+    def show(nodes, above: str = '') -> None:
+        for n, node in enumerate(nodes):
+            last = n == len(nodes) - 1
+            state = node.item.state if node.item and node.item.state != 'live' else ''
+            name = '' if node.home else f'  {node.thing.name}{"/" if node.folder else ""}'
+            print(c('2', f'{above}{"└─ " if last else "├─ "}') + (c('1', node.title) if node.folder else node.title) + c('2', name + (f'  {state}' if state else '')))
+            show(node.children, above + ('   ' if last else '│  '))
+
+    show(files.tree(ops))
+    return 0
+
+
+def cmd_folder(a, ops: Ops) -> int:
+    above, _, name = a.path.strip('/').rpartition('/')
+    parent = ops.content / above
+    if above and not parent.is_dir():
+        fail(f'there is no content/{above}')
+        return 1
+    ok(f'made {rel(ops, files.new_folder(ops, parent, a.title or name, name))}')
+    return 0
+
+
+def cmd_move(a, ops: Ops) -> int:
+    path = place(ops, a.page)
+    to = ops.content / a.folder.strip('/')
+    if not to.is_dir() or (to / 'index.md').is_file():
+        fail(f'there is no folder content/{a.folder.strip("/")}: make it with folder')
+        return 1
+    ok(f'now {rel(ops, files.move(ops, path, to))}; its old address redirects')
+    return 0
+
+
+def cmd_rename(a, ops: Ops) -> int:
+    ok(f'now {rel(ops, files.rename(ops, place(ops, a.page), a.name))}; its old address redirects')
+    return 0
+
+
+def cmd_labels(a, ops: Ops) -> int:
+    if not a.action:
+        for plural in [Labels(ops, a.taxonomy).plural] if a.taxonomy else ops.site.taxonomies.values():
+            print(c('1', plural))
+            for x in Labels(ops, plural).all():
+                print(f'  {"   " * x.name.count("/") if plural in ops.site.nested else ""}{x.last if plural in ops.site.nested else x.name}' + c('2', f'  {x.total or "nothing yet"}'))
+        return 0
+    labels, names = Labels(ops, a.taxonomy), a.names
+    need = {'add': (1, 2), 'rename': (2, 2), 'remove': (1, 1), 'file': (2, 999), 'unfile': (2, 999)}[a.action]
+    if not need[0] <= len(names) <= need[1]:
+        fail({'add': 'add NAME [DESCRIPTION]', 'rename': 'rename OLD NEW', 'remove': 'remove NAME'}.get(a.action, f'{a.action} NAME PAGE…'))
+        return 2
+    if a.action == 'add':
+        ok(f'made {labels.add(names[0], names[1] if len(names) > 1 else "")}')
+    elif a.action == 'rename':
+        ok(f'{labels.rename(*names)} page(s) changed')
+    elif a.action == 'remove':
+        x = labels.find(names[0])
+        if x.total and not ask(f'Take {x.name} off {x.total} page(s)?', a.yes):
+            return 1
+        ok(f'{labels.remove(names[0])} page(s) changed')
+    else:
+        ok(f'{labels.file(names[0], [ops.find(p).path for p in names[1:]], a.action == "file")} page(s) changed')
     return 0
 
 
@@ -497,6 +574,7 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('--media', nargs='+', metavar='FILE', help='images or video to copy in, or YouTube links')
     p.add_argument('--poster', metavar='IMAGE', help="the video's still picture, and the thumbnail")
     p.add_argument('--publish', metavar='WHEN', help='now, 2027-01-07 or "2027-01-07 09:00"')
+    p.add_argument('--folder', metavar='FOLDER', help='where in content/, if not at its top or in the type\'s own folder')
     p.add_argument('--draft', action='store_true')
     p.add_argument('--no-edit', action='store_true', help='do not open the editor')
     p = add('add', cmd_add, 'copy images or video into a page, or list a YouTube link')
@@ -508,6 +586,22 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('--state', choices=list(COLOURS))
     p = add('edit', cmd_edit, 'open a page in your editor')
     p.add_argument('page')
+
+    add('tree', cmd_tree, 'the folders and pages of the site')
+    p = add('folder', cmd_folder, 'make a folder for pages')
+    p.add_argument('path', help='such as projects/garden')
+    p.add_argument('title', nargs='?', help='its title, if the name in the path will not do')
+    p = add('move', cmd_move, 'move a page or a folder into another folder; its old address redirects')
+    p.add_argument('page', help='a page, or a folder such as projects/garden')
+    p.add_argument('folder', help='/ for the top')
+    p = add('rename', cmd_rename, 'change the file name of a page or a folder; its old address redirects')
+    p.add_argument('page')
+    p.add_argument('name')
+    p = add('labels', cmd_labels, 'categories, tags and other labels: list, make, rename, join and file pages under them')
+    p.add_argument('taxonomy', nargs='?', help='categories, tags…')
+    p.add_argument('action', nargs='?', choices=['add', 'rename', 'remove', 'file', 'unfile'])
+    p.add_argument('names', nargs='*', help='add NAME [DESCRIPTION], rename OLD NEW, remove NAME, file NAME PAGE…; NAME can be Projects/Garden')
+    p.add_argument('--yes', '-y', action='store_true')
 
     p = add('schedule', cmd_schedule, 'set when a page goes live')
     p.add_argument('page', help='name, number or title')

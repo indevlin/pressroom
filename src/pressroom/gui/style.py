@@ -15,6 +15,7 @@ INK = '#1f2a24'
 MUTED = '#5f6b64'
 ACCENT = '#2f6f4f'
 ACCENT_SOFT = '#e3efe8'
+HOVER = '#f0f3f0'
 SURFACE = '#ffffff'
 PAGE = '#f4f5f3'
 SIDEBAR = '#e9ece8'
@@ -49,6 +50,9 @@ QPushButton[role="danger"] {{ color: {DANGER}; }}
 QPushButton[role="nav"] {{ text-align: left; border: none; background: transparent; padding: 8px 12px; border-radius: 7px; }}
 QPushButton[role="nav"]:hover {{ background: #dfe4de; }}
 QPushButton[role="nav"]:checked {{ background: {SURFACE}; color: {ACCENT}; font-weight: 600; }}
+QPushButton[role="tab"] {{ border: none; background: transparent; color: {MUTED}; padding: 5px 12px; border-radius: 6px; }}
+QPushButton[role="tab"]:checked {{ background: {ACCENT_SOFT}; color: {ACCENT}; font-weight: 600; }}
+QPushButton[role="link"]:disabled {{ color: {MUTED}; }}
 QPushButton[role="link"] {{ border: none; background: transparent; color: {ACCENT}; padding: 2px; text-align: left; }}
 QPushButton[role="tool"] {{ padding: 4px 6px; border-radius: 6px; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QDateTimeEdit {{
@@ -65,6 +69,9 @@ QTreeWidget::item {{ padding: 5px 4px; border-radius: 6px; color: {INK}; }}
 QTreeWidget::item:selected {{ background: {ACCENT_SOFT}; color: {INK}; }}
 QTreeWidget::item:hover {{ background: #f0f3f0; }}
 QTreeView::branch:selected, QTreeView::branch:hover {{ background: {SURFACE}; }}
+QTreeWidget[role="files"] {{ selection-background-color: transparent; }}
+QTreeWidget[role="files"]::branch:selected, QTreeWidget[role="files"]::branch:hover {{ background: transparent; }}
+QTreeWidget[role="files"]::item, QTreeWidget[role="files"]::item:selected, QTreeWidget[role="files"]::item:hover {{ background: transparent; }}
 QCheckBox {{ spacing: 8px; }}
 QMenuBar {{ background: {PAGE}; border-bottom: 1px solid {LINE}; padding: 2px 4px; }}
 QMenuBar::item {{ padding: 5px 10px; border-radius: 5px; background: transparent; color: {INK}; }}

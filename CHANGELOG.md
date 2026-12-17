@@ -4,6 +4,26 @@ Last updated: 20261216
 
 ---
 
+## Unreleased
+
+### Added: folders
+- **Pages** shows everything in `content/` as a tree, posts included, with each page's own fields. Folders can be made, and pages and folders moved by dragging, renamed, copied and deleted.
+- A published page that moves has its old address added to its `aliases`, and redirects. A folder does this for everything in it.
+- A folder with no page of its own gets one on Save.
+- Commands: `tree`, `folder`, `move`, `rename`, and `new --folder`. In the terminal interface, `x` moves a page.
+
+### Added: categories and tags
+- Every page's form has the site's categories and tags. Before, only posts had tags, and nothing had categories.
+- **Categories and tags** in the sidebar makes, describes, renames, joins, nests and deletes them, and files pages under them. `labels` does the same as a command, and `l` sets a page's in the terminal interface.
+- A category can be inside another: `Projects/Garden` is at `/categories/projects/garden/`, and counts under Projects too. `nested` in site.toml says which taxonomies do this; a `/` in a category's name now has this meaning.
+- `content/categories/NAME/_index.md` gives a category a description and text.
+
+### Changed
+- The catalog is one tree with the items in their categories. Dragging moves an item, and its old address redirects.
+- What is deleted in the window goes to the wastebasket if the computer has one.
+- `scripts/build.sh` and `build.ps1` put the binary, an archive and its checksums in `dist/`, as `Pressroom-VERSION-PLATFORM`. It's only installed with `--install`; before, it always was. `--deps`, `--check`, `--clean` and `--no-archive` are the same on every platform.
+- A page's old address never replaces another page that is there now; `check` says so.
+
 ## Released in 20261216
 
 ### Fixed: old styles after a push

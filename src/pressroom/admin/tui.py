@@ -176,6 +176,8 @@ class AdminApp(App):
         Binding('s', 'schedule', 'Schedule'),
         Binding('h', 'hold', 'Hold'),
         Binding('f', 'queue', 'Fill queue'),
+        Binding('l', 'labels', 'Categories, tags'),
+        Binding('x', 'move', 'Move'),
         Binding('v', 'preview', 'Preview'),
         Binding('c', 'check', 'Check'),
         Binding('p', 'push', 'Push'),
@@ -212,7 +214,7 @@ class AdminApp(App):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.query_one('#pages', DataTable).add_columns('state', 'publish', 'no.', 'section', 'title')
+        self.query_one('#pages', DataTable).add_columns('state', 'publish', 'no.', 'folder', 'title')
         self.sub_title = self.ops.site.base_url
         self.action_refresh()
         self.query_one('#pages', DataTable).focus()
@@ -272,7 +274,7 @@ class AdminApp(App):
         for i in self.rows:
             counts[i.state] = counts.get(i.state, 0) + 1
             when = human(i.publish, self.ops.tz)
-            t.add_row(MARK[i.state], when, '' if i.order is None else str(i.order), i.section or '-', escape(i.title))
+            t.add_row(MARK[i.state], when, '' if i.order is None else str(i.order), self.ops.folder_of(i) or '-', escape(i.title))
         if self.rows:
             t.move_cursor(row=min(max(at, 0), len(self.rows) - 1))
         lines = [f'[b]{escape(self.ops.site.title)}[/b]', escape(str(self.ops.project.root))]
@@ -366,6 +368,39 @@ class AdminApp(App):
         if item := self.selected():
             on = not item.page.draft
             self.attempt(lambda: self.ops.hold(item, on) or f'{item.title}: ' + ('held as a draft' if on else 'no longer a draft'))
+
+    def action_labels(self) -> None:
+        from .labels import Labels
+
+        if not (item := self.selected()):
+            return
+
+        def chosen(plural: Optional[str]) -> None:
+            if not plural:
+                return
+            labels = Labels(self.ops, plural)
+            had = labels.values(item.page.params)[1]
+
+            def typed(text: Optional[str]) -> None:
+                if text is not None:
+                    self.attempt(lambda: labels.put(item.path, [labels.check(x) for x in text.split(',') if x.strip()]) or f'{plural}: {text or "none"}')
+
+            known = ', '.join(x.name for x in labels.all()[:12])
+            self.push_screen(Ask(f'{plural.capitalize()} of {item.title}, with commas between' + (f'\nthere are: {known}' if known else ''), ', '.join(had), 'Projects/Garden, News'), typed)
+
+        self.push_screen(Pick('Which?', [(p, p) for p in self.ops.site.taxonomies.values()]), chosen)
+
+    def action_move(self) -> None:
+        from . import files
+
+        if not (item := self.selected()):
+            return
+
+        def chosen(folder: Optional[str]) -> None:
+            if folder:
+                self.attempt(lambda: f'now content/{files.label_of(self.ops, files.move(self.ops, item.path, self.ops.content / folder))}')
+
+        self.push_screen(Pick(f'Move {item.title} to', [(files.label_of(self.ops, path) if path != self.ops.content else '.', name) for name, path in files.folders(self.ops)]), chosen)
 
     def action_queue(self) -> None:
         try:

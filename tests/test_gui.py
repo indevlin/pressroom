@@ -37,7 +37,7 @@ def window(tmp_path, monkeypatch):
 
 
 def test_every_panel_opens(window):
-    assert list(window.panels) == ['pages', 'news', 'comic', 'cast', 'catalog', 'brand', 'glyphs', 'schedule', 'publish', 'settings']
+    assert list(window.panels) == ['pages', 'news', 'comic', 'cast', 'labels', 'catalog', 'brand', 'glyphs', 'schedule', 'publish', 'settings']
     for name in window.panels:
         window.go(name)
         assert type(window.made[name]).__name__.endswith('Panel'), name
@@ -180,3 +180,156 @@ def test_jobs_come_back_on_the_window_thread(window):
     threads.start(window, lambda job: (job.line.emit('one'), 2)[1], lambda s: seen.append((s, threading.current_thread())), lambda r: seen.append((r, threading.current_thread())))
     threads.wait()
     assert seen == [('one', threading.main_thread()), (2, threading.main_thread())]
+
+
+# ── the tree, and categories ─────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def pages(tmp_path, monkeypatch):
+    """The Pages panel of a site with folders in it."""
+    monkeypatch.setenv('PRESSROOM_CONFIG_DIR', str(tmp_path / 'config'))
+    start(['test'], 'test')
+    project = starter.create(tmp_path / 'site', 'Larkfield', 'https://larkfield.example', 'standard', 'UTC', [])
+    for name, text in {
+        'projects.md': 'title: Projects', 'projects/garden/plants.md': 'title: Plants\ncategories: [Outdoors/Garden]', 'projects/shed.md': 'title: Shed',
+        'news/one.md': 'title: One\ndate: 2026-01-01\ntags: [a, b]',
+    }.items():
+        path = project.site_dir / 'content' / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'---\n{text}\n---\n\nText of {name}.\n', encoding='utf-8')
+    w = MainWindow()
+    assert w.open_folder(project.root)
+    monkeypatch.setattr('pressroom.gui.content.discard', lambda path: False)
+    yield w.made['pages'], project.site_dir / 'content', w
+    threads.wait()
+
+
+def shown(tree, node=None):
+    nodes = [tree.topLevelItem(n) for n in range(tree.topLevelItemCount())] if node is None else [node.child(n) for n in range(node.childCount())]
+    return [(n.text(0), shown(tree, n)) if n.childCount() else n.text(0) for n in nodes]
+
+
+def test_pages_are_a_tree(pages):
+    panel, content, _ = pages
+    assert shown(panel.tree) == ['Front page', ('News', ['One']), ('Projects', [('Garden', ['Plants']), 'Shed']), 'About']
+    panel.tree.select(str(content / 'projects'))
+    assert panel.title.text() == 'Projects' and panel.doc.path == content / 'projects.md'
+    panel.search.setText('plants.md')
+    assert shown(panel.tree) == [('Projects', [('Garden', ['Plants'])])]
+    panel.search.clear()
+
+
+def test_a_post_has_its_fields_among_the_pages(pages):
+    panel, content, _ = pages
+    panel.tree.select(str(content / 'news/one.md'))
+    assert panel.shown.id == 'post' and not panel.at.isHidden() and panel.labels['tags'].values() == ['a', 'b']
+    before = (content / 'news/one.md').read_text()
+    assert panel.save() and DocFile.read(content / 'news/one.md').data == {'title': 'One', 'date': __import__('datetime').date(2026, 1, 1), 'tags': ['a', 'b']} and before
+    panel.tree.select(str(content / 'about.md'))
+    assert panel.shown.id == 'page' and panel.at.isHidden()
+
+
+def test_a_folder_gets_its_page_when_saved(pages):
+    panel, content, _ = pages
+    panel.tree.select(str(content / 'projects/garden'))
+    assert not panel.current.written and not (content / 'projects/garden/_index.md').exists()
+    panel.description.setText('Green things')
+    assert panel.save()
+    assert DocFile.read(content / 'projects/garden/_index.md').data == {'title': 'Garden', 'description': 'Green things'}
+
+
+def test_things_are_dragged_renamed_made_and_deleted(pages, monkeypatch):
+    from pressroom.gui import content as mod
+
+    panel, content, _ = pages
+    shed, garden = str(content / 'projects/shed.md'), str(content / 'projects/garden')
+    assert panel.can_drop(shed, garden) and not panel.can_drop(garden, garden) and not panel.can_drop(str(content / 'news'), garden) and not panel.can_drop(shed, str(content / 'projects'))
+    panel.drop(shed, garden)
+    assert panel.current.path == content / 'projects/garden/shed.md' and DocFile.read(panel.current.path).data['aliases'] == ['/projects/shed/']
+    monkeypatch.setattr(mod, 'ask_text', lambda *a, **k: 'Pond life')
+    panel.new()
+    assert panel.current.path == content / 'projects/garden/pond-life.md'
+    panel.new_folder()
+    assert panel.current.path == content / 'projects/garden/pond-life' and panel.doc.path == content / 'projects/garden/pond-life.md'
+
+    def rename(dialog):
+        dialog.name.setText('pond')
+        dialog.tree.select('projects')
+        return 1
+
+    monkeypatch.setattr(mod.MoveDialog, 'exec', rename)
+    panel.rename()
+    assert panel.current.path == content / 'projects/pond' and (content / 'projects/pond.md').is_file()
+    monkeypatch.setattr(mod, 'confirm', lambda *a: True)
+    panel.tree.select(str(content / 'projects/garden'))
+    panel.delete()
+    assert not (content / 'projects/garden').exists() and (content / 'projects/pond').is_dir()
+    assert [e[0] for e in panel.menu_for(str(content / 'about.md')) if e][:2] == ['New page here…', 'New folder here…']
+
+
+def test_a_page_is_filed_under_a_new_category(pages):
+    panel, content, _ = pages
+    panel.tree.select(str(content / 'about.md'))
+    panel.labels['categories'].entry.setText('House/Kitchen')
+    panel.labels['categories']._add_typed()
+    assert panel.dirty and panel.save() and DocFile.read(content / 'about.md').data['categories'] == ['House/Kitchen']
+    panel.tree.select(str(content / 'projects/shed.md'))
+    assert 'Outdoors/Garden' in panel.labels['categories']._chips and 'House/Kitchen' in panel.labels['categories']._chips
+
+
+def test_categories_are_managed(pages, monkeypatch):
+    from pressroom.gui import labels_panel as mod
+
+    _, content, w = pages
+    w.go('labels')
+    panel = w.made['labels']
+    assert shown(panel.tree) == [('Outdoors', ['Garden'])]
+    panel.tree.select('outdoors')
+    monkeypatch.setattr(mod, 'ask_text', lambda *a, **k: 'Pond')
+    panel.new()
+    assert shown(panel.tree) == [('Outdoors', ['Garden', 'Pond'])] and panel.current.name == 'Outdoors/Pond'
+    monkeypatch.setattr(mod.PagePicker, 'exec', lambda d: d.list.item(0).setCheckState(mod.Qt.Checked) or 1)
+    panel.add_pages()
+    assert panel.current.total == 1
+    panel.tree.select('outdoors')
+    panel.f_name.setText('Outside')
+    panel.f_desc.setText('Under the sky')
+    assert panel.save() and DocFile.read(content / 'projects/garden/plants.md').data['categories'] == ['Outside/Garden']
+    assert DocFile.read(content / 'categories/outside/_index.md').data['description'] == 'Under the sky'
+    assert panel.can_drop('outside/garden', '') and not panel.can_drop('outside', 'outside/garden')
+    panel.drop('outside/garden', '')
+    assert DocFile.read(content / 'projects/garden/plants.md').data['categories'] == ['Garden']
+    monkeypatch.setattr(mod, 'confirm', lambda *a: True)
+    panel.delete()
+    assert 'categories' not in DocFile.read(content / 'projects/garden/plants.md').data
+    panel.switch('tags')
+    assert shown(panel.tree) == ['a', 'b'] and panel.new_btn.text() == 'New tag' and panel.inside_field.isHidden()
+
+
+def test_the_catalog_is_a_tree(window, monkeypatch):
+    from pressroom.gui import catalog_panel as mod
+
+    window.go('catalog')
+    panel = window.made['catalog']
+    panel.cats.ensure('Goods/Boxes', 'general')
+    panel.cats.ensure('Software/Games', 'software')
+    panel.cats.save()
+    panel.reload()
+    panel.tree.select('category:Goods/Boxes')
+    assert panel.right_stack.currentIndex() == 2 and panel.g_name.text() == 'Boxes'
+    panel.new()
+    panel.f_title.setText('Walnut box')
+    panel.f_listed.setChecked(True)
+    assert panel.save()
+    key = panel.key_of(panel.current)
+    assert DocFile.read(panel.current.path).data['category'] == 'Goods/Boxes' and panel.can_drop(key, 'category:Software') and not panel.can_drop(key, 'category:Goods/Boxes')
+    panel.drop(key, 'category:Software/Games')
+    data = DocFile.read(panel.current.path).data
+    assert data['category'] == 'Software/Games' and data['aliases'] == ['/goods/new-item/'] and panel.current.path.parent.name == 'software'
+    panel.drop('category:Software/Games', 'category:Goods')
+    assert DocFile.read(panel.current.path if panel.current else next(window.host.records('catalog').rglob('new-item.md'))).data['category'] == 'Goods/Games'
+    said = []
+    monkeypatch.setattr(mod, 'warn', lambda *a: said.append(a[1]))
+    panel.delete_category()
+    assert said == ['Not empty']

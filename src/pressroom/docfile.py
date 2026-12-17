@@ -7,6 +7,7 @@ they were read.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,6 +23,8 @@ class _Dumper(yaml.SafeDumper):
 def _str(dumper, value: str):
     if '\n' in value:
         style = '|'
+    elif re.fullmatch(r'\d{4}-\d\d-\d\d \d\d:\d\d', value):  # a publish time
+        style = None
     else:
         a = dumper.analyze_scalar(value)
         style = (
@@ -96,3 +99,21 @@ class DocFile:
             return dt.date.fromisoformat(str(v)[:10]) if v else None
         except ValueError:
             return None
+
+
+def put_key(path: Path, key: str, value) -> None:
+    """Changes one front matter key and leaves the rest of the file as it is. None takes it out."""
+    text = Path(path).read_text(encoding='utf-8')
+    m = re.match(r'^\ufeff?---[ \t]*\r?\n(.*?\r?\n|)---[ \t]*(?:\r?\n|$)', text, re.S)
+    if not m:
+        d = DocFile.read(path)
+        d.data.pop(key, None)
+        if value is not None:
+            d.data[key] = value
+        d.write()
+        return
+    head = m.group(1)
+    line = re.compile(rf'^{re.escape(key)}[ \t]*:.*\n?(?:(?:[ \t]+.*|[ \t]*-[ \t].*)\n)*', re.M)
+    new = '' if value is None else yaml.dump({key: value}, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=4096)
+    head = line.sub(lambda _: new, head, count=1) if line.search(head) else head + new
+    Path(path).write_text(text[: m.start(1)] + head + text[m.end(1) :], encoding='utf-8')

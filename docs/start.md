@@ -16,7 +16,8 @@ py -m pip install ".[gui,tui,sftp]"
 
 Leave out a part you don't want: `gui` is the window, `tui` the terminal
 interface, `sftp` publishing to a web host by SFTP. `scripts/build.sh` makes one
-file with everything in it instead.
+file with everything in it instead, in `dist/`; with `--install` it's put in
+`~/.local/bin` too.
 
 | | Linux | macOS | Windows |
 |---|---|---|---|

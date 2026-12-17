@@ -6,7 +6,7 @@ Every page has a URL path ("/software/edld/") and a kind:
     section   a top-level folder of content/, or any folder with _index.md
     page      any other .md file (or a page a plugin supplies)
     taxonomy  /tags/, /categories/, ... (the list of terms)
-    term      /tags/<term>/
+    term      /tags/<term>/, and /categories/<term>/<term>/ for one inside another
 
 Front matter keys with meaning: title, linkTitle, description, summary,
 date, weight, draft, slug, url, aliases, layout, build (render/list:
@@ -98,6 +98,8 @@ class Page:
     terms: dict = field(default_factory=dict)  # plural -> [term Page]
     term: str = ''  # for term pages: the spelling used
     taxonomy: str = ''  # for taxonomy/term pages: plural
+    children: list = field(default_factory=list)  # for term pages: the terms inside it
+    label: str = ''  # for term pages: its whole name, 'Projects/Garden'
     output: str = ''  # explicit output file (url: /404.html)
     files: dict = field(default_factory=dict)  # a bundle's own files: name -> Path
     scheduled: Optional[dt.datetime] = None  # set in previews for a page that is not live yet

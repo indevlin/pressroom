@@ -24,7 +24,7 @@ Qt and Paramiko are under the LGPL. Anyone given a binary must also get the
 licence texts and be able to run it with their own build of those libraries.
 A one-file binary unpacks them as ordinary files each time it starts, which
 makes swapping them awkward. For copies that leave the company, use a folder build
-(`--onedir` in place of `--onefile`) and put the LGPL 2.1, LGPL 3 and GPL 3
+(`COLLECT` in `packaging/app.spec`) and put the LGPL 2.1, LGPL 3 and GPL 3
 texts from gnu.org beside it.
 
 ## Icons

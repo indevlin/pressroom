@@ -19,7 +19,7 @@ window, a terminal interface and commands.
 ## Quick start
 
 ```sh
-scripts/build.sh                       # one binary, installed to ~/.local/bin/pressroom
+scripts/build.sh --deps --install      # one binary: in dist/, and as ~/.local/bin/pressroom
 pressroom init ~/sites/strip 'My Strip' --theme webcomic --url https://example.com/ --timezone America/Chicago
 cd ~/sites/strip
 pressroom new comic 'First page' --media ~/art/page-1.png
@@ -31,6 +31,17 @@ pressroom gui                          # the same in a window; tui for the termi
 
 From a checkout without building: `python3 run.py COMMAND` with the packages
 in pyproject.toml installed, extras included.
+
+## Building
+
+```sh
+scripts/build.sh                       # dist/Pressroom-VERSION-linux or -macos, an archive of it, and checksums
+scripts/build.sh --install             # and puts the command in ~/.local/bin
+```
+
+`--deps` installs the Python packages it needs, `--check` runs the tests first, and
+`--clean` empties `build/` and `dist/`. On Windows, `scripts\build.ps1` takes `-Deps`,
+`-Check`, `-Clean` and `-Install`.
 
 ## Documentation
 

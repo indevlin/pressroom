@@ -12,7 +12,12 @@ In the order they're used: [a comic, start to finish](workflow.md).
 | `init FOLDER TITLE [--theme T] [--url U] [--timezone Z] [--plugins brand,catalog]` | starts a site |
 | `sites [list \| add FOLDER \| remove NAME]` | the sites this computer knows |
 | `themes`, `types` | what this site can use |
-| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--poster IMAGE] [--publish WHEN] [--draft] [--no-edit]` | writes a page, numbers it, copies its files in, opens the editor. A FILE can be a link to a [video](videos.md) |
+| `new TYPE TITLE [--set KEY=VALUE]… [--media FILE…] [--poster IMAGE] [--publish WHEN] [--folder FOLDER] [--draft] [--no-edit]` | writes a page, numbers it, copies its files in, opens the editor. A FILE can be a link to a [video](videos.md) |
+| `tree` | the site's folders and pages |
+| `folder PATH [TITLE]` | makes a [folder](organising.md) |
+| `move PAGE FOLDER`, `rename PAGE NAME` | a page, or a folder by its path. The old address redirects |
+| `labels [TAXONOMY]` | categories, tags and how many pages have each |
+| `labels TAXONOMY add NAME [DESCRIPTION] \| rename OLD NEW \| remove NAME \| file NAME PAGE… \| unfile NAME PAGE…` | changes them; `rename` to one that exists joins the two |
 | `add PAGE FILE… [--poster IMAGE]` | copies images or video into a page and lists them in its front matter; a FILE can be a link to a [video](videos.md) |
 | `list [SECTION] [--state S]` | pages with their state and time |
 | `edit PAGE` | opens it in `$VISUAL`, `$EDITOR` or `vi` |

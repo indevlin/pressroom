@@ -6,12 +6,15 @@ follows every save. **Publish** puts it online.
 
 ## Content
 
-**Pages** are the front page, About and anything else on its own. Each kind of
-content the site has gets a panel beside it: **News** in every site, **Episodes**
+**Pages** is everything on the site, in its folders. Each kind of content the site
+has gets a panel as well, with its own pages newest first: **News** in every site, **Episodes**
 and **Cast** with the webcomic theme, and any [content type](sites.md#content-types)
 of your own.
 
-- The list shows each page's state. The search looks in the text too.
+- Drag a page or a folder to move it. Right-click for a new page or folder there, renaming,
+  copying and deleting: [Folders, categories and tags](organising.md).
+- The right of each row has its date or state, or how many pages a folder holds. The search
+  looks in the text too.
 - The line under the title says whether it's published, when, or that it's a
   draft. A section that publishes to a rhythm also has **Waiting for the next
   free time**.
@@ -21,6 +24,8 @@ of your own.
   shows beside it: screen readers read it out.
 - The buttons over the text add Markdown. **Preview** beside them shows it
   formatted; **View on site** shows the page itself.
+
+**Categories and tags** makes, renames, nests and joins them, and files pages under them.
 
 **Catalog** is in [its own page](catalog.md).
 
@@ -49,6 +54,7 @@ Turning one off hides it and deletes nothing.
 |---|---|
 | Ctrl+N, Ctrl+O | new site, open a site |
 | Ctrl+S | save |
+| F2, Delete | move or rename, delete what is picked in the tree |
 | Ctrl+Shift+P | preview |
 | Ctrl+Shift+U | publish |
 | F1, Ctrl+Shift+H | help, search the help |

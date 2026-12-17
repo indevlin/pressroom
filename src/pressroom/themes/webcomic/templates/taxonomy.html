@@ -4,6 +4,8 @@
 <div class="plain">
   <h1>{{ page.term }}</h1>
   {% if about and page.taxonomy == 'characters' %}<p><a href="{{ about.url|rel_url }}">About {{ page.term }}</a></p>{% endif %}
+  {% if page.content %}{{ page.content|safe }}{% endif %}
+  {% if page.children %}<ul class="links">{% for t in page.children %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a></li>{% endfor %}</ul>{% endif %}
   <ol class="entries" reversed>{% for p in page.pages|by_date %}{% include "partials/entry.html" %}{% endfor %}</ol>
 </div>
 {% endblock %}

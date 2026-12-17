@@ -7,9 +7,10 @@ import shutil
 from pathlib import Path
 from typing import Callable, Optional
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QFile, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QFont, QKeySequence, QPixmap, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
+    QCompleter,
     QDialog,
     QFileDialog,
     QFrame,
@@ -215,6 +216,19 @@ class ChipEditor(QWidget):
             self._chip(text, True)
             self.entry.clear()
             self.changed.emit()
+
+    def offer(self, suggestions: list[str], known: list[str] = ()) -> None:
+        """Starts again with these chips, none picked. ``known`` is what typing completes to."""
+        for b in self._chips.values():
+            self.flow.removeWidget(b)
+            b.deleteLater()
+        self._chips = {}
+        for s in suggestions:
+            self._chip(s, False)
+        done = QCompleter(list(known or suggestions), self)
+        done.setCaseSensitivity(Qt.CaseInsensitive)
+        done.setFilterMode(Qt.MatchContains)
+        self.entry.setCompleter(done)
 
     def set_values(self, values: list[str]) -> None:
         self.blockSignals(True)
@@ -425,6 +439,12 @@ class MarkdownEditor(QWidget):
             self.toggle.setIcon(icon('eye', '#1f2a24', 18))
             for b in self._tool_buttons:
                 b.setEnabled(True)
+
+
+def discard(path: Path) -> bool:
+    """Puts a file or folder in the desktop's wastebasket; False where there is none."""
+    done = QFile.moveToTrash(str(path))
+    return done[0] if isinstance(done, tuple) else bool(done)
 
 
 class Header(QWidget):

@@ -43,6 +43,8 @@ from ...tomlw import dumps
 KINDS = {'software': 'Software', 'made-to-order': 'Made to order', 'general': 'General'}
 DEFAULT_KIND = 'general'
 CATALOG_FILE = 'catalog.toml'
+#: Tags that mark an item as newly out, or not out yet.
+NEW, DEV = 'New Releases', 'In Development'
 #: Record kinds read as catalog items: new files, and the two older formats.
 ITEM_KINDS = (None, 'item', 'software', 'product')
 

@@ -340,6 +340,10 @@ class Builder:
             home = Page(kind='home', path='/', params={'title': self.config.title})
             pages.insert(0, home)
         self.home = home
+        # content/categories/projects/_index.md describes a term, and is not a section.
+        tax = self.taxonomies()
+        described = {p.path: p for p in pages if p.kind == 'section' and p.path.count('/') > 2 and p.path.split('/')[1] in tax.values()}
+        pages = [p for p in pages if described.get(p.path) is not p]
         sections = {p.path: p for p in pages if p.kind == 'section'}
         for p in pages:
             if p.kind == 'page' and p.section:
@@ -387,10 +391,31 @@ class Builder:
         self._sequence(pages)
 
         # Taxonomies
-        tax = self.taxonomies()
         listed = [p for p in pages if p.kind == 'page' and p.listed]
-        term_pages: dict[tuple[str, str], Page] = {}
+        term_pages: dict[str, Page] = {}
         tax_pages: dict[str, Page] = {}
+
+        def term(plural: str, value: str) -> Optional[Page]:
+            """The page for a term, with those it is inside."""
+            parts = [x.strip() for x in value.split('/') if x.strip()] if plural in self.config.nested else [value]
+            above, path, found = tax_pages[plural], f'/{plural}/', None
+            for n, part in enumerate(parts):
+                path += f'{urlize(part)}/'
+                found = term_pages.get(path)
+                if found is None:
+                    about = described.get(path)
+                    params, body = (about.params, about.body) if about else ({}, '')
+                    found = Page(
+                        kind='term', path=path, term=str(params.get('title') or part), taxonomy=plural, parent=above, params=params, body=body,
+                        source=about.source if about else None, label='/'.join(parts[: n + 1]),
+                    )
+                    term_pages[path] = found
+                    tax_pages[plural].pages.append(found)
+                    if above.kind == 'term':
+                        above.children.append(found)
+                above = found
+            return found
+
         for singular, plural in tax.items():
             tp = Page(kind='taxonomy', path=f'/{plural}/', taxonomy=plural, parent=home)
             tax_pages[plural] = tp
@@ -403,20 +428,20 @@ class Builder:
                 for value in values:
                     if value in (None, ''):
                         continue
-                    key = urlize(value)
-                    tpg = term_pages.get((plural, key))
+                    tpg = term(plural, str(value))
                     if tpg is None:
-                        tpg = Page(kind='term', path=f'/{plural}/{key}/', term=str(value), taxonomy=plural, parent=tp)
-                        term_pages[(plural, key)] = tpg
-                        tp.pages.append(tpg)
-                    if page not in tpg.pages:
-                        tpg.pages.append(page)
+                        continue
                     page.terms.setdefault(plural, [])
                     if tpg not in page.terms[plural]:
                         page.terms[plural].append(tpg)
-            tp.pages.sort(key=lambda t: t.term.lower())
+                    while tpg.kind == 'term':
+                        if page not in tpg.pages:
+                            tpg.pages.append(page)
+                        tpg = tpg.parent
+            tp.pages.sort(key=lambda t: t.label.lower().split('/'))
         for t in term_pages.values():
             t.pages = by_date(t.pages)
+            t.children.sort(key=lambda c: c.term.lower())
         # A taxonomy's own _index.md (content/tags/_index.md) titles it.
         for plural, tp in tax_pages.items():
             existing = sections.get(tp.path)
@@ -843,6 +868,11 @@ class Builder:
             count += 1
             for alias in p.params.get('aliases') or []:
                 a = '/' + str(alias).strip('/') + '/'
+                taken = self.by_path.get(a)
+                if taken is not None and taken.rendered:
+                    if taken is not p:
+                        self.warn(f'{p.path}: its old address {a} is another page now')
+                    continue
                 self.write(a.strip('/') + '/index.html', self.redirect(p.url))
             if p.kind in ('home', 'section', 'taxonomy', 'term'):
                 self.write(p.path.strip('/') + '/index.xml' if p.path != '/' else 'index.xml', self.feed(p))

@@ -13,6 +13,7 @@ the window, in a full-screen terminal interface, or as commands.
 ## What a site has
 
 - [Sites and pages](sites.md): site.toml, front matter, publish times, content types
+- [Folders, categories and tags](organising.md): where pages go and what they're filed under
 - [Catalog](catalog.md): things you make, sell or publish
 - [Brand](brand.md): colours, fonts and logos, shared with other applications
 - [Icons](glyphs.md): the built-in set, and your own

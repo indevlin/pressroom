@@ -10,7 +10,6 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -19,19 +18,17 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPlainTextEdit,
     QSpinBox,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 from ..docfile import DocFile
-from ..plugins.catalog.model import KINDS, Categories, Item, items, join, split
+from ..plugins.catalog.model import DEV, KINDS, NEW, Categories, Item, items, join, split
 from .records import ListEditor, unique
+from .tree import Row
 from .widgets import ChipEditor, Field, ImagePicker, MarkdownEditor, button, confirm, hbox, label, warn
 
 PLATFORMS = ['Linux', 'Windows', 'macOS', 'Android', 'Wear OS', 'iOS', 'Web']
-NEW, DEV = 'New Releases', 'In Development'
 
 
 def _to_number(value):
@@ -43,6 +40,9 @@ def _to_number(value):
 # ---------------------------------------------------------------------------
 # Category dialog
 # ---------------------------------------------------------------------------
+
+
+CATEGORY = 'category:'  # before a category's path, in the keys of the tree
 
 
 class CategoryDialog(QDialog):
@@ -121,11 +121,12 @@ class CategoryDialog(QDialog):
 
 class CatalogPanel(ListEditor):
     TITLE = 'Catalog'
-    SUBTITLE = 'Everything you make, sell or publish. Each item gets a page on your website, under its category.'
     NEW_LABEL = 'Add an item'
     EMPTY = 'Nothing here yet. Add an item and it gets its own page on your website.'
 
-    # -- left: the tree ---------------------------------------------------------
+    SUBTITLE = 'Everything you make, sell or publish, in its categories. Drag to move; right-click for more.'
+
+    # -- the tree ---------------------------------------------------------------
 
     @property
     def online(self) -> bool:
@@ -134,103 +135,159 @@ class CatalogPanel(ListEditor):
 
     def build_left(self, lay) -> None:
         self.cats = Categories.load(self.ws)
-        self.tree = QTreeWidget()
-        self.tree.setHeaderHidden(True)
-        self.tree.setIndentation(14)
-        self.tree.currentItemChanged.connect(self._category_picked)
-        self.tree.itemDoubleClicked.connect(lambda *_: self.edit_category())
-        lay.addWidget(self.tree)
+
+    def header_buttons(self) -> list:
+        return [button('New category', 'folder', on_click=self.new_category)]
+
+    def rows(self) -> list[Row]:
+        self.cats = Categories.load(self.ws)
+        found = sorted(items(self.ws), key=lambda it: it.short.lower())
+        out: list[Row] = []
+
+        def filed(path: str) -> None:
+            for it in (i for i in found if i.category == path):
+                title, _, _ = self.title_of(it).partition('\n')
+                name, _, note = title.partition(' · ')
+                out.append(Row(self.key_of(it), name, note=note, glyph='app' if it.kind(self.cats) == 'software' else 'package', parent=CATEGORY + path, item=it,
+                               dim=it.draft and self.online, moves=True, tip=it.title))
+
+        def add(above: str) -> None:
+            for c in (c for c in self.cats.all() if c.parent == above):
+                inside = {c.path, *self.cats.subtree(c.path)}
+                kind = KINDS.get(self.cats.kind_of(c.path), '') if c.depth == 0 else ''
+                note = str(sum(i.category in inside for i in found) or 'empty')
+                out.append(Row(CATEGORY + c.path, c.name, note=note, glyph='folder', parent=CATEGORY + above if above else '', folder=True, open=True, picks=True, moves=c.depth > 0, tip=kind))
+                add(c.path)
+                filed(c.path)
+
+        add('')
+        known = {c.path for c in self.cats.all()}
+        loose = [i for i in found if i.category not in known]
+        if loose:
+            out.append(Row(CATEGORY, 'No category', note=str(len(loose)), glyph='folder', folder=True, open=True))
+            for it in loose:
+                out.append(Row(self.key_of(it), it.short, glyph='package', parent=CATEGORY, item=it, moves=True))
+        return out
+
+    def build_group(self, lay) -> None:
+        lay.setContentsMargins(24, 8, 0, 0)
+        lay.setSpacing(10)
+        self.g_name = label('', 'title')
+        self.g_about = label('', 'subtitle', wrap=True)
+        lay.addWidget(self.g_name)
+        lay.addWidget(self.g_about)
         lay.addLayout(
             hbox(
-                button('New category', 'plus', on_click=self.new_category),
-                button('Edit', 'edit', on_click=self.edit_category),
-                button('', 'trash', tip='Delete the category (only when it is empty)', on_click=self.delete_category),
-                None,
+                button(self.NEW_LABEL + ' here', 'plus', 'primary', on_click=self.new), button('New category here', 'folder', on_click=self.new_category),
+                button('Edit', 'edit', on_click=self.edit_category), button('Delete', 'trash', 'danger', 'Only when it is empty', on_click=self.delete_category), None,
             )
         )
-        self._fill_tree()
+        lay.addStretch(1)
 
-    def _fill_tree(self, select: str | None = None) -> None:
-        keep = select if select is not None else self.selected_category()
-        all_items = items(self.ws)
-        counts: dict[str, int] = {}
-        for it in all_items:
-            parts = split(it.category)
-            for i in range(len(parts)):
-                counts[join(parts[: i + 1])] = counts.get(join(parts[: i + 1]), 0) + 1
-        self.tree.blockSignals(True)
-        self.tree.clear()
-        root = QTreeWidgetItem([f'All items  ({len(all_items)})'])
-        root.setData(0, Qt.UserRole, '')
-        self.tree.addTopLevelItem(root)
-        nodes = {'': root}
-        target = root
-        for c in self.cats.all():
-            label_ = f'{c.name}  ({counts.get(c.path, 0)})'
-            kind_name = KINDS.get(self.cats.kind_of(c.path), '')
-            if c.depth == 0 and kind_name.lower() != c.name.lower():
-                label_ += f'  · {kind_name}'
-            node = QTreeWidgetItem([label_])
-            node.setData(0, Qt.UserRole, c.path)
-            nodes.get(c.parent, root).addChild(node)
-            nodes[c.path] = node
-            if c.path == keep:
-                target = node
-        loose = sum(1 for it in all_items if not it.category)
-        if loose:
-            node = QTreeWidgetItem([f'No category  ({loose})'])
-            node.setData(0, Qt.UserRole, '\0')
-            root.addChild(node)
-        self.tree.expandAll()
-        self.tree.setCurrentItem(target)
-        self.tree.blockSignals(False)
-        rows = 1 + len(self.cats.all()) + (1 if loose else 0)
-        self.tree.setFixedHeight(min(260, 12 + rows * 30))
-
-    def _category_picked(self, node, previous) -> None:
-        if self.dirty and not confirm(self, 'Unsaved changes', 'Leave without saving your changes?', 'Leave'):
-            self.tree.blockSignals(True)
-            self.tree.setCurrentItem(previous)
-            self.tree.blockSignals(False)
-            return
-        self.dirty = False
-        self.current = None
-        self.reload()
+    def show_group(self, key: str) -> None:
+        c = next((c for c in self.cats.all() if c.path == key.removeprefix(CATEGORY)), None)
+        self.g_name.setText(c.name if c else '')
+        if c:
+            lines = [c.description, f'{KINDS.get(self.cats.kind_of(c.path), "")}, at {self.cats.url(c.path)}' if self.online else KINDS.get(self.cats.kind_of(c.path), '')]
+            self.g_about.setText('\n'.join(x for x in lines if x))
 
     def selected_category(self) -> str:
-        node = self.tree.currentItem() if hasattr(self, 'tree') else None
-        return node.data(0, Qt.UserRole) if node is not None else ''
+        """The category picked, or the one the picked item is in."""
+        key = self.tree.key(self.tree.currentItem())
+        if key.startswith(CATEGORY):
+            return key.removeprefix(CATEGORY)
+        return self._items[key].category if key in self._items else ''
+
+    def show_category(self, path: str) -> None:
+        self.current, self.dirty = None, False
+        self.reload()
+        self.tree.mark('')
+        self.tree.select(CATEGORY + path)
+        self._refresh_categories()
+
+    def menu_for(self, key: str) -> list:
+        new = [(self.NEW_LABEL + ' here…', 'plus', self.new), ('New category here…', 'folder', self.new_category)]
+        if key.startswith(CATEGORY):
+            return [*new, None, ('Edit…', 'edit', self.edit_category), ('Delete…', 'trash', self.delete_category)] if key != CATEGORY else []
+        if key:
+            return [*([('View on site', 'external-link', self.view), None] if self.online else []), ('Delete…', 'trash', self.delete)]
+        return [(self.NEW_LABEL + '…', 'plus', self.new), ('New category…', 'folder', self.new_category)]
+
+    def _target(self, where: str) -> str | None:
+        if where in self._items:
+            return self._items[where].category
+        return where.removeprefix(CATEGORY) if where.startswith(CATEGORY) and where != CATEGORY else None
+
+    def can_drop(self, what: str, where: str) -> bool:
+        to = self._target(where)
+        if not to:
+            return False
+        if what in self._items:
+            return self._items[what].category != to
+        path = what.removeprefix(CATEGORY)
+        return bool(path) and to != path and not to.startswith(path + '/') and split(path)[:-1] != split(to)
+
+    def drop(self, what: str, where: str) -> None:
+        to = self._target(where)
+        if not to or (self.dirty and not self.leave()):
+            return
+        if what in self._items:
+            it = self._items[what]
+            before = it.url(self.cats)
+            it.data['category'] = to
+            self._place(it, to)
+            self._keep_url(it, before)
+            it.doc.write()
+            self.current = None
+            self.reload()
+            self.tree.mark('')
+            self.tree.select(str(it.path))
+        else:
+            path = what.removeprefix(CATEGORY)
+            self._move_category(path, join([*split(to), split(path)[-1]]))
+
+    def rename(self) -> None:
+        if self.tree.key(self.tree.currentItem()).startswith(CATEGORY):
+            self.edit_category()
+
+    def _move_category(self, old: str, new: str) -> None:
+        if any(c.path == new for c in self.cats.all()):
+            warn(self, 'Already there', f'There is already a category “{new}”.')
+            return
+        self.cats.rename(old, new)
+        self._refile(old, new)
+        self.cats.save()
+        self.show_category(new)
+
+    def _refile(self, old: str, new: str) -> None:
+        for it in items(self.ws):
+            if it.category == old or it.category.startswith(old + '/'):
+                it.data['category'] = new + it.category[len(old) :]
+                it.doc.write()
 
     def new_category(self) -> None:
-        under = self.selected_category()
-        dlg = CategoryDialog(self, self.cats, under='' if under == '\0' else under)
-        if dlg.exec():
+        dlg = CategoryDialog(self, self.cats, under=self.selected_category())
+        if (not self.dirty or self.leave()) and dlg.exec():
             dlg.apply()
             self.cats.save()
-            self._fill_tree(dlg.path)
-            self._refresh_categories()
+            self.show_category(dlg.path)
 
     def edit_category(self) -> None:
         path = self.selected_category()
-        if not path or path == '\0':
+        if not path:
             return
         dlg = CategoryDialog(self, self.cats, path)
         if not dlg.exec():
             return
-        old = path
         dlg.apply()
-        if dlg.path != old:
-            for it in items(self.ws):
-                if it.category == old or it.category.startswith(old + '/'):
-                    it.data['category'] = dlg.path + it.category[len(old) :]
-                    it.doc.write()
+        if dlg.path != path:
+            self._refile(path, dlg.path)
         self.cats.save()
-        self._fill_tree(dlg.path)
-        self._refresh_categories()
+        self.show_category(dlg.path)
 
     def delete_category(self) -> None:
         path = self.selected_category()
-        if not path or path == '\0':
+        if not path:
             return
         inside = [it for it in items(self.ws) if it.category == path or it.category.startswith(path + '/')]
         if inside:
@@ -239,20 +296,19 @@ class CatalogPanel(ListEditor):
         if confirm(self, 'Delete category', f'Delete the category “{path}” and any below it?'):
             self.cats.remove(path)
             self.cats.save()
-            self._fill_tree('')
+            self.current = None
+            self.tree.setCurrentItem(None)
+            self.reload()
             self._refresh_categories()
 
-    # -- list ---------------------------------------------------------------------
+    def delete(self) -> None:
+        if self.tree.key(self.tree.currentItem()).startswith(CATEGORY):
+            self.delete_category()
+        else:
+            super().delete()
 
     def items(self):
-        sel = self.selected_category()
-        found = items(self.ws)
-        if sel == '\0':
-            found = [it for it in found if not it.category]
-        elif sel:
-            inside = set(self.cats.subtree(sel)) | {sel}
-            found = [it for it in found if it.category in inside]
-        return sorted(found, key=lambda it: it.short.lower())
+        return sorted(items(self.ws), key=lambda it: it.short.lower())
 
     def key_of(self, it):
         return str(it.path)
@@ -270,10 +326,6 @@ class CatalogPanel(ListEditor):
             note = f' · ${price:,.2f}' if price else ''
         second = it.title if it.short != it.title else (split(it.category)[-1] if it.category else 'No category')
         return f'{it.short}{note}\n{second}'
-
-    def remove(self, it) -> None:
-        Path(it.path).unlink()
-        self._fill_tree()
 
     def extra_buttons(self):
         return [button('View on site', 'external-link', on_click=self.view)] if self.online else []
@@ -473,6 +525,7 @@ class CatalogPanel(ListEditor):
     def load_form(self, it: Item):
         d = it.doc
         g = d.get
+        self.was_at = it.url(self.cats)
         self._refresh_categories()
         self.f_title.setText(str(g('title') or ''))
         self.f_short.setText(str(g('linkTitle') or ''))
@@ -562,8 +615,9 @@ class CatalogPanel(ListEditor):
                 extra.save(it)
         d.body = self.f_body.text()
         self._place(it, category)
+        self._keep_url(it, self.was_at)
         d.write()
-        self._fill_tree()
+        self.was_at = it.url(self.cats)
 
     def _save_software(self, d: DocFile) -> None:
         s = d.set
@@ -624,6 +678,16 @@ class CatalogPanel(ListEditor):
         d.data.setdefault('id', d.path.stem)
         d.data['updated'] = dt.date.today()
 
+    def _keep_url(self, it: Item, before: str) -> None:
+        """An item on the website answers at its old address too."""
+        now = it.url(self.cats)
+        had = [str(a) for a in it.data.get('aliases') or []]
+        want = [a for a in had if a.strip('/') != now.strip('/')]
+        if before != now and not it.draft and before not in want:
+            want.append(before)
+        if want != had:
+            it.doc.set('aliases', want)
+
     def _place(self, it: Item, category: str) -> None:
         """Keep the file under its top-level category's folder, which its URL follows."""
         root = self.ws.records('catalog')
@@ -642,12 +706,11 @@ class CatalogPanel(ListEditor):
 
     def create(self):
         sel = self.selected_category()
-        category = sel if sel and sel != '\0' else (self.cats.tops()[0].path if self.cats.tops() else '')
+        category = sel if sel else (self.cats.tops()[0].path if self.cats.tops() else '')
         if not category:
             self.cats.ensure('Catalog', 'made-to-order')
             self.cats.save()
             category = 'Catalog'
-            self._fill_tree(category)
         kind = self.cats.kind_of(category)
         root = self.ws.records('catalog') / self.cats.slug_parts(category)[0]
         root.mkdir(parents=True, exist_ok=True)
@@ -659,7 +722,6 @@ class CatalogPanel(ListEditor):
             data.update({'id': path.stem, 'listing': {}})
         d = DocFile(path=path, data=data, body='')
         d.write()
-        self._fill_tree()
         return Item(d, self.ws.records('catalog'))
 
     def view(self):

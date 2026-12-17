@@ -1,4 +1,4 @@
-"""A list on the left and a form on the right: the base of the panels that edit files."""
+"""A tree on the left and a form on the right: the base of the panels that edit files."""
 
 from __future__ import annotations
 
@@ -7,13 +7,14 @@ from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QLineEdit, QListWidget, QListWidgetItem, QSplitter, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLineEdit, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
+from .tree import Row, Tree
 from .widgets import Header, button, confirm, hbox, label, scroll, warn
 
 
 class ListEditor(QWidget):
-    """Subclasses supply items(), title_of(), build_form(), load_form(), save_form() and create()."""
+    """Subclasses supply items() and title_of(), or rows() where there are folders; and build_form(), load_form(), save_form() and create()."""
 
     TITLE = ''
     SUBTITLE = ''
@@ -30,7 +31,8 @@ class ListEditor(QWidget):
         self._items: dict[str, object] = {}
         outer = QVBoxLayout(self)
         outer.setContentsMargins(28, 24, 28, 20)
-        outer.addWidget(Header(self.TITLE, self.SUBTITLE, *self.header_buttons(), button(self.NEW_LABEL, 'plus', 'primary', on_click=self.new)))
+        self.new_btn = button(self.NEW_LABEL, 'plus', 'primary', on_click=self.new)
+        outer.addWidget(Header(self.TITLE, self.SUBTITLE, *self.header_buttons(), self.new_btn))
         split = QSplitter()
         left = QWidget()
         ll = QVBoxLayout(left)
@@ -40,12 +42,16 @@ class ListEditor(QWidget):
         self.search.setPlaceholderText('Search…')
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.reload)
-        self.list = QListWidget()
-        self.list.setWordWrap(True)
-        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.list.currentItemChanged.connect(self._picked)
+        self.tree = Tree()
+        self.tree.picked.connect(self._picked)
+        self.tree.dropped.connect(self.drop)
+        self.tree.rename.connect(lambda _: self.rename())
+        self.tree.remove.connect(lambda _: self.delete())
+        self.tree.can_drop = self.can_drop
+        self.tree.menu_for = self.menu_for
         ll.addWidget(self.search)
-        ll.addWidget(self.list, 1)
+        ll.addWidget(self.tree, 1)
+        self.build_under(ll)
         split.addWidget(left)
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -73,7 +79,12 @@ class ListEditor(QWidget):
         self.right_stack.addWidget(empty)
         self.right_stack.addWidget(right)
         split.addWidget(self.right_stack)
-        split.setSizes([280, 820])
+        self.group_page = QWidget()
+        self.build_group(QVBoxLayout(self.group_page))
+        self.right_stack.addWidget(self.group_page)
+        split.setSizes([330, 800])
+        split.setStretchFactor(1, 1)
+        split.setChildrenCollapsible(False)
         outer.addWidget(split, 1)
         QShortcut(QKeySequence.Save, self, activated=self.save, context=Qt.WidgetWithChildrenShortcut)
         self.form.setEnabled(False)
@@ -85,6 +96,36 @@ class ListEditor(QWidget):
         return []
 
     def build_left(self, lay) -> None:
+        """Above the search."""
+
+    def build_under(self, lay) -> None:
+        """Under the tree."""
+
+    def build_group(self, lay) -> None:
+        """What is shown for a row that can be picked and has no item."""
+
+    def show_group(self, key: str) -> None:
+        """Fills it in."""
+
+    def rows(self) -> list[Row]:
+        """The tree, parents before what is in them."""
+        out = []
+        for it in self.items():
+            title, _, sub = self.title_of(it).partition('\n')
+            out.append(Row(self.key_of(it), title, sub, item=it, dim=self.dim(it)))
+        return out
+
+    def menu_for(self, key: str) -> list:
+        """(text, glyph, function) for each entry of a row's menu; None for a line. '' is the empty space."""
+        return []
+
+    def can_drop(self, what: str, where: str) -> bool:
+        return False
+
+    def drop(self, what: str, where: str) -> None:
+        pass
+
+    def rename(self) -> None:
         pass
 
     def items(self) -> list:
@@ -144,51 +185,54 @@ class ListEditor(QWidget):
                 self.show_item(self._items[keep])
 
     def reload(self, *_) -> None:
-        keep = self.key_of(self.current) if self.current is not None else None
-        self.list.blockSignals(True)
-        self.list.clear()
+        keep = self.key_of(self.current) if self.current is not None else self.tree.key(self.tree.currentItem())
         q = self.search.text().lower().strip()
-        select = None
-        self._items = {}
-        for it in self.items():
-            if q and q not in self.searched(it).lower():
-                continue
-            li = QListWidgetItem(self.title_of(it))
-            key = self.key_of(it)
-            li.setData(Qt.UserRole, key)
-            if self.dim(it):
-                li.setForeground(Qt.darkGray)
-            self._items[key] = it
-            self.list.addItem(li)
-            if key == keep:
-                select = li
-        self.right_stack.setCurrentIndex(1 if self.list.count() or self.dirty else 0)
+        rows = self.rows()
+        self._items = {r.key: r.item for r in rows if r.item is not None}
+        if q:
+            above = {r.key: r.parent for r in rows}
+            wanted = set()
+            for r in rows:
+                if q in (self.searched(r.item) if r.item is not None else r.title).lower():
+                    key = r.key
+                    while key and key not in wanted:
+                        wanted.add(key)
+                        key = above.get(key, '')
+            rows = [r for r in rows if r.key in wanted]
+        self.tree.fill(rows, keep, bool(q))
+        found = self.tree.row()
         self.empty_label.setText(self.EMPTY if not q else 'Nothing matches your search.')
         self.empty_btn.setVisible(not q)
-        if select:
-            self.list.setCurrentItem(select)
-        self.list.blockSignals(False)
-        if not select and self.list.count() and not self.dirty:
-            self.list.setCurrentRow(0)
+        self.right_stack.setCurrentIndex(0 if not rows and not self.dirty else 2 if found and found.item is None and self.current is None else 1)
+        if found is None and rows and not self.dirty:
+            first = next((r.key for r in rows if r.item is not None and not self.closed(r, rows)), '')
+            if first:
+                self.tree.select(first)
+            elif self.current is None:
+                self.right_stack.setCurrentIndex(0)
 
-    def _picked(self, li, _prev) -> None:
-        if li is None:
-            return
-        key = li.data(Qt.UserRole)
+    def closed(self, row: Row, rows: list[Row]) -> bool:
+        """Whether it is in a folder that is shut."""
+        node = self.tree.nodes[row.key].parent()
+        while node is not None:
+            if not node.isExpanded():
+                return True
+            node = node.parent()
+        return False
+
+    def _picked(self, key: str) -> None:
         if self.dirty and self.current is not None:
             if key == self.key_of(self.current):
                 return
             if not confirm(self, 'Unsaved changes', 'Leave without saving your changes?', 'Leave'):
-                QTimer.singleShot(0, self._back_to_current)
+                QTimer.singleShot(0, self, lambda: self.tree.mark(self.key_of(self.current)))
                 return
-        self.show_item(self._items[key])
-
-    def _back_to_current(self) -> None:
-        self.list.blockSignals(True)
-        for i in range(self.list.count()):
-            if self.list.item(i).data(Qt.UserRole) == self.key_of(self.current):
-                self.list.setCurrentRow(i)
-        self.list.blockSignals(False)
+        if key in self._items:
+            self.show_item(self._items[key])
+        elif (row := self.tree.row(key)) and row.picks:
+            self.current, self.dirty = None, False
+            self.show_group(key)
+            self.right_stack.setCurrentIndex(2)
 
     def show_item(self, item) -> None:
         self.current = item
@@ -198,6 +242,7 @@ class ListEditor(QWidget):
         finally:
             self._loading = False
         self.form.setEnabled(True)
+        self.right_stack.setCurrentIndex(1)
         self.dirty = False
         self.status.setText('')
 
@@ -248,9 +293,8 @@ class ListEditor(QWidget):
         if action == 'new':
             self.new()
         elif action.startswith('open:'):
-            for i in range(self.list.count()):
-                if self.list.item(i).data(Qt.UserRole) == action[5:]:
-                    self.list.setCurrentRow(i)
+            self.search.clear()
+            self.tree.select(action[5:])
 
     def delete(self) -> None:
         if self.current is not None and confirm(self, 'Delete', f'Delete “{self.title_of(self.current).splitlines()[0]}”? This cannot be undone.'):

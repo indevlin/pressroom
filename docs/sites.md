@@ -79,7 +79,7 @@ Of the names in `static/` that start with a dot, only `.htaccess` and
 Front matter the engine reads: `title`, `linkTitle`, `description`, `date`,
 `publish`, `expire`, `draft`, `weight`, `slug`, `url`, `aliases`, `layout`,
 `build` (`render`/`list`: never), `sitemap` (`disable`), and each taxonomy by
-either name. Every other key is yours and reaches templates as `page.params`.
+either name ([Folders, categories and tags](organising.md)). Every other key is yours and reaches templates as `page.params`.
 
 ## Publishing times
 

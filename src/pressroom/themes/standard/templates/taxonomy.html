@@ -6,6 +6,9 @@
   <div class="article-meta"><span class="title">{{ page.term }}</span></div>
   <hr/>
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% if page.children %}
+  <ul>{% for t in page.children recursive %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a> ({{ t.pages|length }}){% if t.children %}<ul>{{ loop(t.children) }}</ul>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
   {% set catalog = page.pages|selectattr("origin", "equalto", "catalog")|list %}
   {% if catalog %}
   {% include "catalog/term_cards.html" ignore missing %}

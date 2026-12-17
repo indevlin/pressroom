@@ -15,7 +15,7 @@ from .. import embeds, glyphs, schedule
 from ..build import Builder
 from ..content import Page, load_content, urlize
 from ..deploy import Copy, Server, Status, push, server_for
-from ..docfile import DocFile
+from ..docfile import DocFile, put_key
 from ..preview import Preview
 from . import types as types_mod
 from .config import Config
@@ -92,6 +92,12 @@ class Ops:
         out.sort(key=lambda i: (i.section, i.order if isinstance(i.order, (int, float)) else 0, i.publish or floor, i.title))
         return out
 
+    def folder_of(self, item: Item) -> str:
+        """Where a page is, below content/."""
+        folder = item.path.parent.parent if item.path.stem == 'index' else item.path.parent
+        rel = folder.relative_to(self.content).as_posix()
+        return '' if rel == '.' else rel
+
     def find(self, which: str) -> Item:
         """By file name, path, title, or sequence number."""
         items = self.items()
@@ -116,14 +122,16 @@ class Ops:
 
     def new(
         self, type_id: str, title: str, values: Optional[dict[str, str]] = None, media: tuple = (), publish: str = '', draft: bool = False,
-        poster: str = '',
+        poster: str = '', folder: str = '',
     ) -> Path:
+        """``folder`` is below content/, and inside the type's own folder if it has one."""
         ctype = self.types.get(type_id)
         if ctype is None:
             raise OpError(f'no content type {type_id!r}; this site has {", ".join(self.types)}')
         slug = urlize(re.sub(r'[^\w\s-]', '', title)) or 'untitled'
+        lists = {*self.site.taxonomies, *self.site.taxonomies.values()}
         try:
-            given = {k: types_mod.convert(ctype.field(k), v) for k, v in (values or {}).items()}
+            given = {k: types_mod.convert(ctype.field(k) or (types_mod.Field(k, kind='list') if k in lists else None), v) for k, v in (values or {}).items()}
         except ValueError as exc:
             raise OpError(str(exc)) from exc
         when = self.parse_when(publish) if publish else None
@@ -153,8 +161,10 @@ class Ops:
             name = ctype.name.format(**{**{k: v for k, v in data.items() if v not in ('', [])}, 'slug': slug})
         except (KeyError, ValueError) as exc:
             raise OpError(f'type {type_id}: cannot make a name from {ctype.name!r}: {exc}') from exc
-        folder = self.content / ctype.section
-        path = folder / name / 'index.md' if ctype.bundle else folder / f'{name}.md'
+        place = self.content / (folder.strip('/') or ctype.section)
+        if ctype.section and Path(ctype.section) not in (place.relative_to(self.content), *place.relative_to(self.content).parents):
+            raise OpError(f'{ctype.label} pages go in content/{ctype.section}, or a folder inside it')
+        path = place / name / 'index.md' if ctype.bundle else place / f'{name}.md'
         if path.exists() or (ctype.bundle and path.parent.exists()):
             raise OpError(f'{path.relative_to(self.content)} exists')
         DocFile(path, data, ctype.body).write()
@@ -219,20 +229,7 @@ class Ops:
         return added
 
     def set_key(self, path: Path, key: str, value: Any) -> None:
-        """Changes one front matter line and leaves the rest of the file alone."""
-        text = path.read_text(encoding='utf-8')
-        m = re.match(r'^---[ \t]*\r?\n(.*?\r?\n)---[ \t]*(?:\r?\n|$)', text, re.S)
-        if not m:
-            raise OpError(f'{path}: no front matter')
-        head = m.group(1)
-        line = re.compile(rf'^{re.escape(key)}:.*\n(?:[ \t]+.*\n)*', re.M)
-        if value is None:
-            head = line.sub('', head)
-        else:
-            text_value = str(value).lower() if isinstance(value, bool) else str(value)
-            new = f'{key}: {text_value}\n'
-            head = line.sub(lambda _: new, head, count=1) if line.search(head) else head + new
-        path.write_text(text[: m.start(1)] + head + text[m.end(1) :], encoding='utf-8')
+        put_key(path, key, value)
 
     # ── schedule ───────────────────────────────────────────────────────────────────────────
 

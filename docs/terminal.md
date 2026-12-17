@@ -12,6 +12,8 @@ opens files in your editor (`$VISUAL`, `$EDITOR`, or `editor` in the
 | s | set when it goes live |
 | h | hold it back as a draft, or release it |
 | f | fill the queue: times for what is waiting |
+| l | its categories and tags |
+| x | move it to another folder |
 | v | preview it in the browser |
 | c | check the site |
 | p | publish |

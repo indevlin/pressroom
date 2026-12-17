@@ -67,7 +67,7 @@ class ContentType:
 
 BASIC = {
     'page': {'label': 'Page', 'fields': [{'key': 'description', 'label': 'Description'}]},
-    'post': {'label': 'News post', 'plural': 'News', 'glyph': 'newspaper', 'section': 'news', 'fields': [{'key': 'tags', 'kind': 'list'}]},
+    'post': {'label': 'News post', 'plural': 'News', 'glyph': 'newspaper', 'section': 'news'},
 }
 
 

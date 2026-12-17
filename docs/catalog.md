@@ -6,7 +6,8 @@ in `site.toml`.
 
 ## Categories
 
-A tree, as deep as you need. The address follows it: an item `pen-box` in
+A tree, as deep as you need, with the items in it. Drag an item or a category to move it, and
+right-click for more. The address follows it: an item `pen-box` in
 `Goods/Boxes` is at `/goods/pen-box/`, listed at `/goods/` and `/goods/boxes/`.
 
 A top-level category has a kind, which decides the fields its items have:

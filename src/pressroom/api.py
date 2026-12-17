@@ -77,6 +77,8 @@ def panels(host) -> list[Panel]:
         if t.section and t.section not in seen:
             seen.add(t.section)
             out.append(Panel(t.section, t.plural, t.glyph, made('content', 'ContentPanel', t.id), 'write', 11 + n, f'content/{t.section}'))
+    if host.config().taxonomies:
+        out.append(Panel('labels', 'Categories and tags', 'tag', made('labels_panel', 'LabelsPanel'), 'write', 29, 'What pages are filed under.'))
     if host.enabled('catalog'):
         out.append(Panel('catalog', 'Catalog', 'store', made('catalog_panel', 'CatalogPanel'), 'sell', 30, 'What you make, sell or publish.'))
     if host.enabled('brand'):
