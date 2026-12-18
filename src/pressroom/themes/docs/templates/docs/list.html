@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="doc-layout">
+  <aside class="doc-side">{% include "partials/doc_nav.html" %}</aside>
+  <article class="doc-body">
+    {% include "partials/breadcrumbs.html" %}
+    <h1 class="title">{{ page.title|markdownify }}</h1>
+    {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+    <ul class="doc-index">
+    {% for p in page.pages %}
+      <li><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a>{% if p.description %} — {{ p.description }}{% endif %}</li>
+    {% endfor %}
+    </ul>
+    {% include "partials/doc_pager.html" %}
+  </article>
+</div>
+{% endblock %}

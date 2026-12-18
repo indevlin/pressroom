@@ -1,0 +1,16 @@
+{%- set ev = site.params.event or {} -%}
+{%- set s = (ev.starts or '')|string -%}{%- set e = (ev.ends or '')|string -%}
+<section class="event-hero" aria-labelledby="event-name">
+  <h2 id="event-name" class="event-name">{{ site.title }}</h2>
+  {% if site.config.tagline %}<p class="event-tagline">{{ site.config.tagline }}</p>{% endif %}
+  <dl class="event-facts">
+    {% if s %}<div><dt>When</dt><dd>{% set day = s[:10] %}{% include "partials/day_name.html" %}{% if e and e[:10] != s[:10] %} to {% set day = e[:10] %}{% include "partials/day_name.html" %}{% endif %}</dd></div>{% endif %}
+    {% if ev.venue %}<div><dt>Where</dt><dd>{{ ev.venue }}{% if ev.address %}, {{ ev.address }}{% endif %}</dd></div>{% endif %}
+    {% if ev.price %}<div><dt>Tickets</dt><dd>{{ ev.price }}</dd></div>{% endif %}
+  </dl>
+  <p class="event-actions">
+    {% if ev.tickets %}<a class="btn btn-primary" href="{{ ev.tickets }}" rel="noopener">{{ ev.tickets_label or 'Get tickets' }}</a>{% endif %}
+    {% if s %}{%- set ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pressroom//EN\r\nBEGIN:VEVENT\r\nUID:' ~ s|ics_date ~ '-' ~ (site.title|lower|replace(' ', '-')) ~ '\r\nDTSTAMP:' ~ s|ics_date ~ '\r\nDTSTART' ~ (';TZID=' ~ ev.timezone if ev.timezone else '') ~ ':' ~ s|ics_date ~ '\r\n' ~ ('DTEND' ~ (';TZID=' ~ ev.timezone if ev.timezone else '') ~ ':' ~ e|ics_date ~ '\r\n' if e else '') ~ 'SUMMARY:' ~ site.title ~ '\r\nLOCATION:' ~ ((ev.venue or '') ~ (', ' ~ ev.address if ev.address else '')) ~ '\r\nURL:' ~ site.base_url ~ '\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n' -%}
+    <a class="btn" href="data:text/calendar;charset=utf-8,{{ ics|urlquery }}" download="{{ site.title|lower|replace(' ', '-') }}.ics">Add to calendar</a>{% endif %}
+  </p>
+</section>

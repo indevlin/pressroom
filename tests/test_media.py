@@ -57,10 +57,12 @@ def test_a_sites_own_glyph_is_drawn_and_checked(make):
             glyphs.place(project.site_dir, name, colour)
 
 
-def test_nothing_built_names_its_maker(make):
+def test_nothing_built_names_its_maker_with_the_credit_off(make):
     project, put = make('webcomic')
     put('content/_index.md', '---\ntitle: T\n---\n')
     put('content/comic/a/index.md', '---\ntitle: A\ndate: 2026-01-01\nepisode: 1\n---\nhello\n')
+    (cfg := project.config()).credit = False
+    cfg.save()
     Builder(project).build()
     for f in (project.dist_dir / 'site').rglob('*'):
         if f.is_file():

@@ -1,0 +1,20 @@
+{#- Every chapter (a folder under docs/) and its pages, by weight. The page being read is marked. -#}
+{%- set root = site.get_page('docs') -%}
+{%- macro list_of(section, depth) -%}
+<ul class="doc-tree depth-{{ depth }}">
+  {%- for p in section.pages %}
+  {%- if p.kind == 'section' %}
+  <li class="doc-chapter"><a href="{{ p.url|rel_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.link_title }}</a>{{ list_of(p, depth + 1) }}</li>
+  {%- else %}
+  <li><a href="{{ p.url|rel_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.link_title }}</a></li>
+  {%- endif %}
+  {%- endfor %}
+</ul>
+{%- endmacro -%}
+{% if root %}
+<details class="doc-nav-box" open>
+  <summary>Contents</summary>
+  <nav class="doc-nav" aria-label="Documentation"><a class="doc-root" href="{{ root.url|rel_url }}"{% if root.url == page.url %} aria-current="page"{% endif %}>{{ root.link_title }}</a>{{ list_of(root, 0) }}</nav>
+</details>
+<script>if (matchMedia("(max-width: 959px)").matches) document.currentScript.previousElementSibling.removeAttribute("open")</script>
+{% endif %}

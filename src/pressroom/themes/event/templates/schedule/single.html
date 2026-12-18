@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+<article class="container">
+  {% include "partials/breadcrumbs.html" %}
+  <h1 class="title">{{ page.title|markdownify }}</h1>
+  <p class="session-meta big">
+    {% set day = (page.params.starts|string)[:10] %}{% include "partials/day_name.html" %},
+    {% set a = page.params.starts %}{% set b = page.params.ends %}{% include "partials/when.html" %}
+    {% if page.params.room %}· {{ page.params.room }}{% endif %}
+  </p>
+  <div class="article">{{ page.content|safe }}</div>
+  {% if page.params.speakers %}
+  <h2>Speaking</h2>
+  <ul class="speakers">{% for name in page.params.speakers %}{% set p = site.get_page('speakers/' ~ name) %}{% if p %}
+    <li class="speaker"><a href="{{ p.url|rel_url }}">{% if p.params.photo %}<img src="{{ p.asset(p.params.photo)|rel_url }}" alt="" loading="lazy">{% else %}<span class="speaker-initials" aria-hidden="true">{{ p.link_title.split()|map('first')|join('')|upper }}</span>{% endif %}<h3 class="speaker-name">{{ p.link_title }}</h3></a>{% if p.params.role %}<p class="speaker-role">{{ p.params.role }}</p>{% endif %}</li>{% endif %}{% endfor %}</ul>
+  {% endif %}
+</article>
+{% endblock %}

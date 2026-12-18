@@ -5,7 +5,7 @@
 {% set kind = site.catalog_kind(page) %}
 <div class="container">
   {% if page.parent and not page.parent.is_home %}{% include "partials/breadcrumbs.html" %}{% endif %}
-  <div class="article-meta"><span class="title">{{ page.title }}</span></div>
+  <div class="article-meta"><h1 class="title">{{ page.title }}</h1></div>
   <hr/>
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>
   {% elif page.description and page.origin == "catalog" %}<div class="article"><p>{{ page.description }}</p></div>{% endif %}

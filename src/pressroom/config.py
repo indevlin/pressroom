@@ -28,6 +28,8 @@ class SiteConfig:
     author: str = ''
     footer: str = ''
     notice: str = ''
+    #: A last line in the footer that names Pressroom.
+    credit: bool = True
     robots: bool = True
     analytics_id: str = ''
     #: Home page blocks, top to bottom. Empty: the theme's default for the
@@ -76,7 +78,7 @@ class SiteConfig:
             value = getattr(self, name)
             if value in ('', [], {}, None) and name not in ('title', 'base_url', 'theme'):
                 continue
-            if name == 'nested' and value == ['categories']:
+            if name == 'credit' and value or name == 'nested' and value == ['categories']:
                 continue
             out[name] = value
         if self.menu:
@@ -92,6 +94,7 @@ class SiteConfig:
             'author',
             'footer',
             'notice',
+            'credit',
             'robots',
             'analytics_id',
             'timezone',

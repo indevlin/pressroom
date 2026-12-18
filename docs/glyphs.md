@@ -3,6 +3,8 @@
 About a hundred line icons, and marks for places people share links to. In a
 page:
 
+![The Icons panel](images/icons.png)
+
 ```
 {{</* glyph "mail" */>}} Write to me
 ```
@@ -13,7 +15,7 @@ It takes the size and colour of the words around it. In a template:
 ```sh
 pressroom glyphs                             # every name
 pressroom glyphs list arrow                  # names with a word in them
-pressroom glyphs add mail --colour '#2d5f8a' --size 48
+pressroom glyphs add mail --colour '#2d5f8a' --size 48   # --color works too
 ```
 
 `add`, or **Put it in the site** in the Icons panel, draws one as a file:

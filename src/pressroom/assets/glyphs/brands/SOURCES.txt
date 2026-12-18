@@ -5,12 +5,11 @@
 
 ## Wanted
 
-Replacing Font Awesome on david.worman.com needs these marks, from the
-owners' kits:
+From the owners' kits:
 
 | Mark | Kit |
 |------|-----|
 | github | https://github.com/logos |
 | linkedin | https://brand.linkedin.com/ |
 
-Until they are added, the site prints the link text in their place.
+Until they are added, a site prints the link's text in their place.

@@ -1,6 +1,6 @@
 {% set news = site.regular_pages('news') %}
 {% if news %}
 {% if 'hero' not in blocks %}<hr/>{% endif %}
-<div class="article-meta"><span class="title">News</span></div>
+<div class="article-meta"><h2 class="title">News</h2></div>
 {% for p in news[:3] %}{% include "partials/post_row.html" %}{% endfor %}
 {% endif %}

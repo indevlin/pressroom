@@ -1,0 +1,30 @@
+/* Blog: a reading column, post cards, an archive by year. */
+.post-list, .post-year { margin: 1.5rem 0; }
+.post-year h2 { font-size: 1.2em; border-bottom: 1px solid var(--color3); padding-bottom: 0.25rem; }
+.post-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color3);
+}
+@media (min-width: 640px) {
+  .post-card:has(.post-card-cover) { grid-template-columns: 200px minmax(0, 1fr); }
+}
+.post-card-cover img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; display: block; }
+.post-card-title { margin: 0 0 0.25rem; font-size: 1.2em; font-variant-caps: normal; }
+.post-card-title a { text-decoration: none; }
+.post-card-title a:hover { text-decoration: underline; }
+.post-byline { color: var(--muted); font-size: 0.9em; margin: 0 0 0.4rem; }
+.post-card-summary { margin: 0; }
+.post { max-width: 44rem; }
+.post-head { margin-bottom: 1.5rem; }
+.post-cover { margin: 1rem 0 0; }
+.post-cover img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.post .article { font-size: 1.08em; line-height: 1.7; }
+.post-foot { margin-top: 2rem; border-top: 1px solid var(--color3); padding-top: 1rem; }
+.post-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.post-nav a { display: block; max-width: 48%; text-decoration: none; }
+.post-nav a span { display: block; font-size: 0.8em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.post-nav a[rel="next"] { margin-left: auto; text-align: right; }
+@media (max-width: 520px) { .post-nav a { max-width: 100%; } .post-nav a[rel="next"] { text-align: left; margin-left: 0; } }

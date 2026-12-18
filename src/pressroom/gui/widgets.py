@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from .style import ACCENT, icon
+from . import style
 
 
 def label(text: str = '', role: str = '', wrap: bool = False) -> QLabel:
@@ -45,7 +46,7 @@ def label(text: str = '', role: str = '', wrap: bool = False) -> QLabel:
 def button(text: str = '', glyph: str = '', role: str = '', tip: str = '', on_click: Optional[Callable] = None) -> QPushButton:
     b = QPushButton(text)
     if glyph:
-        b.setIcon(icon(glyph, '#ffffff' if role == 'primary' else (ACCENT if role == 'link' else '#1f2a24'), 18))
+        b.setIcon(icon(glyph, style.ON_ACCENT if role == 'primary' else (style.ACCENT if role == 'link' else style.INK), 18))
         b.setIconSize(QSize(18, 18))
     if role:
         b.setProperty('role', role)
@@ -257,7 +258,7 @@ class ImagePicker(QWidget):
         self.thumb = QLabel()
         self.thumb.setFixedSize(size, size)
         self.thumb.setAlignment(Qt.AlignCenter)
-        self.thumb.setStyleSheet('border:1px dashed #c5ccc6;border-radius:8px;background:#fafbfa;color:#8a948e;')
+        self.thumb.setStyleSheet(f'border:1px dashed {style.SCROLL};border-radius:8px;background:{style.WELL};color:{style.PLACEHOLDER};')
         self.path = QLineEdit()
         self.path.setPlaceholderText('/images/…')
         self.path.textChanged.connect(self._refresh)
@@ -430,13 +431,13 @@ class MarkdownEditor(QWidget):
             self._render()
             self.stack.setCurrentIndex(1)
             self.toggle.setText('Edit')
-            self.toggle.setIcon(icon('edit', '#1f2a24', 18))
+            self.toggle.setIcon(icon('edit', style.INK, 18))
             for b in self._tool_buttons:
                 b.setEnabled(False)
         else:
             self.stack.setCurrentIndex(0)
             self.toggle.setText('Preview')
-            self.toggle.setIcon(icon('eye', '#1f2a24', 18))
+            self.toggle.setIcon(icon('eye', style.INK, 18))
             for b in self._tool_buttons:
                 b.setEnabled(True)
 
@@ -495,7 +496,12 @@ def ask_text(parent, title: str, question: str, placeholder: str = '', secret: b
     lay.addWidget(label(question, wrap=True))
     lay.addWidget(entry)
     lay.addLayout(hbox(None, button('Cancel', on_click=dlg.reject), button('OK', 'check', 'primary', on_click=dlg.accept)))
-    return entry.text().strip() if dlg.exec() else None
+    got = entry.text().strip() if dlg.exec() else None
+    if secret:
+        from .. import debuglog
+
+        debuglog.secret(got)
+    return got
 
 
 class LogDialog(QDialog):

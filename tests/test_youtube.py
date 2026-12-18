@@ -16,7 +16,7 @@ def test_every_kind_of_link(link):
     assert youtube.video_id(link) == ID and youtube.player(link) == f'https://www.youtube-nocookie.com/embed/{ID}?rel=0' + ('&start=4' if 't=4' in link else '')
 
 
-@pytest.mark.parametrize('link', ['', None, 'p.png', ID, 'https://www.youtube.com/@KumoCrewTales', 'https://youtu.be/short', f'https://evil.example/watch?v={ID}', f'https://youtube.com.evil.example/watch?v={ID}', 'https://www.youtube.com/watch?v="><script>', 'https://[bad'])
+@pytest.mark.parametrize('link', ['', None, 'p.png', ID, 'https://www.youtube.com/@example', 'https://youtu.be/short', f'https://evil.example/watch?v={ID}', f'https://youtube.com.evil.example/watch?v={ID}', 'https://www.youtube.com/watch?v="><script>', 'https://[bad'])
 def test_anything_else_is_not_a_video(link):
     assert youtube.player(link) == ''
 
@@ -51,7 +51,7 @@ def test_adding_a_link_to_a_page(ops):
     ops.add_media(path, [LINK])
     assert DocFile.read(path).data['panels'] == [{'src': LINK, 'alt': ''}]
     assert any('have no picture' in p for p in ops.check())
-    for bad in ('https://www.youtube.com/@KumoCrewTales', 'https://example.com/a.mp4'):
+    for bad in ('https://www.youtube.com/@example', 'https://example.com/a.mp4'):
         with pytest.raises(OpError, match='not a link to a video on YouTube'):
             ops.add_media(path, [bad])
     with pytest.raises(OpError, match='a poster is an image'):

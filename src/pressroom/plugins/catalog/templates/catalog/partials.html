@@ -18,7 +18,7 @@
 {%- elif site.catalog_kind(p) == "made-to-order" %}<span class="availability availability-order">{{ mto }}{% if l.lead_time %} &middot; {{ l.lead_time }}{% endif %}</span>{% endif -%}
 {%- endmacro %}
 
-{% macro card(p, site) -%}
+{% macro card(p, site, level=3) -%}
 {%- set l = p.params.listing or {} -%}
 {%- set img = l.images[0] if l.images else "" -%}
 <article class="product-card">
@@ -27,7 +27,7 @@
       {% if img %}<img src="{{ img|rel_url }}" alt="{{ p.title }}" loading="lazy">
       {% else %}<div class="product-thumb-empty" aria-hidden="true">{{ p.title[:1] }}</div>{% endif %}
     </div>
-    <h3 class="product-card-title">{{ p.title }}</h3>
+    <h{{ level }} class="product-card-title">{{ p.title }}</h{{ level }}>
   </a>
   {% if l.blurb or p.params.summary %}<p class="product-card-blurb">{{ l.blurb or p.params.summary }}</p>{% endif %}
   <div class="product-card-meta">

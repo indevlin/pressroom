@@ -1,0 +1,11 @@
+{%- set root = site.get_page('docs') -%}
+{% if root %}
+<section class="doc-start" aria-labelledby="doc-start">
+  <h2 class="title" id="doc-start">Contents</h2>
+  <div class="doc-cards">
+  {% for p in root.pages %}
+    <a class="doc-card" href="{{ p.url|rel_url }}"><strong>{{ p.link_title }}</strong>{% if p.description %}<span>{{ p.description }}</span>{% endif %}</a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}

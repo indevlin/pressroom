@@ -45,7 +45,7 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro card(p, site) -%}
+{% macro card(p, site, level=3) -%}
 {%- set s = p.params.software or {} -%}
 <article class="sw-card">
   <a class="sw-card-link" href="{{ p.url|rel_url }}">
@@ -56,7 +56,7 @@
       <span class="sw-icon sw-icon-empty" aria-hidden="true">{{ p.link_title[:1] }}</span>
       {%- endif %}
       <div>
-        <h3 class="sw-card-title">{{ p.link_title }}</h3>
+        <h{{ level }} class="sw-card-title">{{ p.link_title }}</h{{ level }}>
         {% if s.tagline %}<p class="sw-card-tagline">{{ s.tagline }}</p>{% endif %}
       </div>
     </div>

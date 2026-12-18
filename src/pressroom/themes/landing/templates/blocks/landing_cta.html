@@ -1,0 +1,8 @@
+{% set c = page.params.cta %}
+{% if c %}
+<section class="lp-cta" aria-labelledby="cta-h">
+  <h2 id="cta-h">{{ c.title }}</h2>
+  {% if c.text %}<p>{{ c.text }}</p>{% endif %}
+  {% if c.url %}<a class="btn btn-primary" href="{{ c.url|rel_url }}">{{ c.label }}</a>{% endif %}
+</section>
+{% endif %}

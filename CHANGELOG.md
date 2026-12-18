@@ -1,8 +1,51 @@
 # pressroom CHANGELOG
 
-Last updated: 20261216
+Last updated: 20261217
 
 ---
+
+## Unreleased
+
+### Added: six new themes
+- `blog`, `docs`, `portfolio`, `event`, `landing` and `restaurant`, each starting a site with sample pages, pictures, a menu and a front page that builds as it is. See docs/themes.md.
+- A theme can add styles (`css`), choose the front page's blocks (`home`), and give new sites pages, pictures and settings (`[starter]` and a `starter/` folder).
+- Template filters `toc` and `ics_date`.
+
+### Changed: accessible and responsive
+- Every built-in theme is checked for accessibility at phone, tablet and desktop widths, and reflows without sideways scrolling.
+- `standard`: one main heading per page, headings in order, a labelled menu button for screen readers, focus rings, less motion when the system asks, long words wrap.
+- Code blocks that scroll can be reached with the keyboard.
+- Text on accent buttons and quiet text are worked out from the brand's colours to stay readable, unless brand.toml sets `on-accent` or `muted`.
+
+### Added: light and dark
+- **View → Colours** chooses Light, Dark or the system's setting, in the window. `PRESSROOM_THEME` does the same for one run.
+- The tree in **Pages** and the catalog has the same look and behaviour as Cutaway's.
+
+### Added: a log to send with a problem
+- `--debug` (or `PRESSROOM_DEBUG=1`) writes everything Pressroom does to a log file, and says where, leaving out passwords, keys, tokens and other secrets. See docs/problems.md.
+
+### Added: disclaimer
+- **Help → About** and the README say Pressroom comes with no warranty and no liability.
+
+### Fixed
+- `check` read a media field holding one file name as a list of letters.
+
+### Changed: the window is the default
+- `pressroom` with nothing after it opens the window, from the source and as a binary. With no desktop, as over SSH, it lists the commands.
+
+### Added: a credit in the footer
+- Both themes end the footer with **Built with Pressroom**. `credit = false` in site.toml, or **Site settings**, leaves it out. Templates have `pressroom.name` and `pressroom.url`.
+
+### Changed: open source
+- Pressroom is under the MIT License.
+- Releases for Linux, Windows and macOS are built on GitHub, with checksums.
+- The documentation has pictures, in the Help window too, and is copied to the wiki.
+
+### Changed: builds
+- A build is kept only after it has run a few commands and opened its window.
+- The macOS build is an application. On Windows a double-click shows no console, and commands in a terminal print as before.
+- On Linux the binary uses the system's own font libraries, so a newer system's font settings work.
+- Files and output are UTF-8 on every system.
 
 ## Released in 20261216
 

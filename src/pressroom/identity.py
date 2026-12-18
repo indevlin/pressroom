@@ -2,6 +2,7 @@
 
 NAME = 'Pressroom'
 SLUG = 'pressroom'
+HOME = 'https://github.com/indevlin/pressroom'
 #: Environment variable prefix (PRESSROOM_CONFIG_DIR, ...).
 ENV_PREFIX = SLUG.upper()
 #: Entry point group add-on plugins register under.

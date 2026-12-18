@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block main %}
+{%- set words = (page.content|plainify|wordcount) -%}
+<article class="container post">
+  {% include "partials/breadcrumbs.html" %}
+  <header class="post-head">
+    <h1 class="title">{{ page.title|markdownify }}</h1>
+    <p class="post-byline">
+      {% if page.params.author or site.config.author %}By {{ page.params.author or site.config.author }} <span aria-hidden="true">·</span>{% endif %}
+      {% if page.date %}<time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time> <span aria-hidden="true">·</span>{% endif %}
+      {{ [1, (words / 220)|round(0, 'ceil')|int]|max }} min read
+    </p>
+    {% if page.params.cover %}
+    <figure class="post-cover">
+      <img src="{{ page.asset(page.params.cover)|rel_url }}" alt="{{ page.params.cover_alt or '' }}">
+    </figure>
+    {% endif %}
+  </header>
+  <div class="article">{{ page.content|safe }}</div>
+  <footer class="post-foot">
+    {% with taxonomy = "tags" %}{% include "partials/terms.html" %}{% endwith %}
+    <nav class="post-nav" aria-label="More posts">
+      {% if page.prev %}<a rel="prev" href="{{ page.prev.url|rel_url }}"><span>Older</span> {{ page.prev.link_title }}</a>{% endif %}
+      {% if page.next %}<a rel="next" href="{{ page.next.url|rel_url }}"><span>Newer</span> {{ page.next.link_title }}</a>{% endif %}
+    </nav>
+  </footer>
+</article>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% set items = page.params.shots or [] %}
+{% if items %}
+<section class="lp-section" aria-labelledby="shots-h">
+  <h2 class="lp-h2" id="shots-h">{{ page.params.shots_title or 'See it' }}</h2>
+  <div class="lp-shots">
+    {% for s in items %}<figure><img src="{{ s.src|rel_url }}" alt="{{ s.alt or '' }}" loading="lazy">{% if s.caption %}<figcaption>{{ s.caption }}</figcaption>{% endif %}</figure>{% endfor %}
+  </div>
+</section>
+{% endif %}

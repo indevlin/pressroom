@@ -1,8 +1,10 @@
 # The window
 
-`pressroom gui`, or `pressroom gui SITE`. The site's name at the top of the
+`pressroom` by itself opens it, and `pressroom gui SITE` opens it at a site. The site's name at the top of the
 sidebar changes to another site. **Preview** opens the site in your browser and
 follows every save. **Publish** puts it online.
+
+![The window, with a page open](images/pages.png)
 
 ## Content
 
@@ -25,6 +27,8 @@ of your own.
 - The buttons over the text add Markdown. **Preview** beside them shows it
   formatted; **View on site** shows the page itself.
 
+![An episode of a comic](images/episode.png)
+
 **Categories and tags** makes, renames, nests and joins them, and files pages under them.
 
 **Catalog** is in [its own page](catalog.md).
@@ -34,19 +38,33 @@ of your own.
 **Brand** changes the colours, fonts and logos: [Brand](brand.md). **Icons**
 shows every icon: [Icons](glyphs.md).
 
+![The Brand panel](images/brand.png)
+
 ## Publishing
 
 **Schedule** lists what's coming, what's waiting and what's live. Double-click a
 row to open it. **Fill the queue** gives each waiting page the next free time, and
 shows you the times first.
 
+![The Schedule panel](images/schedule.png)
+
 **Publish** runs the checks, says whether files are uncommitted, and with your
 own server shows what it is serving and what comes next. **Roll back…** goes to
 the publish before.
 
 **Site settings** has the name, the menu, the front page, the theme and where the
-site goes. Under **Parts**, the brand and the catalog are turned on and off.
+site goes. It also has the footer, and whether the footer says the site is built with
+Pressroom. Under **Parts**, the brand and the catalog are turned on and off.
 Turning one off hides it and deletes nothing.
+
+![Site settings](images/settings.png)
+
+## Light and dark
+
+**View → Colours** picks **Light**, **Dark**, or **Same as the desktop**, which is where
+it starts. When the desktop doesn't say, it's light. The choice is kept, and used from
+the next time Pressroom opens. `PRESSROOM_THEME=light` or `dark` in the environment wins over it
+for that run. The dark colours are the same in Cutaway, Pressroom and Proprietor.
 
 ## Menus
 

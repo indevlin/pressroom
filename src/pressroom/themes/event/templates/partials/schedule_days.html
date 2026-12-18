@@ -1,0 +1,26 @@
+{#- Sessions grouped by day, in time order. Expects `level` for the day headings. -#}
+{%- set sessions = site.get_page('schedule').regular_pages if site.get_page('schedule') else [] -%}
+{%- set sorted = sessions|sort(attribute='params.starts') -%}
+{%- set days = namespace(list=[]) -%}
+{%- for p in sorted %}{% set d = (p.params.starts|string)[:10] %}{% if d not in days.list %}{% set days.list = days.list + [d] %}{% endif %}{% endfor -%}
+{% for day in days.list %}
+<section class="schedule-day" aria-labelledby="day-{{ day }}">
+  <h{{ level }} id="day-{{ day }}" class="schedule-date">{% include "partials/day_name.html" %}</h{{ level }}>
+  <ol class="sessions">
+  {% for p in sorted if (p.params.starts|string)[:10] == day %}
+    <li class="session{% if p.params.kind == 'Break' %} is-break{% endif %}">
+      <p class="session-time">{% set a = p.params.starts %}{% set b = p.params.ends %}{% include "partials/when.html" %}</p>
+      <div class="session-main">
+        <h{{ level + 1 }} class="session-title">{% if p.content|trim %}<a href="{{ p.url|rel_url }}">{{ p.link_title }}</a>{% else %}{{ p.link_title }}{% endif %}</h{{ level + 1 }}>
+        <p class="session-meta">
+          {% if p.params.kind %}<span class="session-kind">{{ p.params.kind }}</span>{% endif %}
+          {% if p.params.room %}<span>{{ p.params.room }}</span>{% endif %}
+          {% for name in p.params.speakers or [] %}{% set sp = site.get_page('speakers/' ~ name) %}{% if sp %}<a href="{{ sp.url|rel_url }}">{{ sp.link_title }}</a>{% else %}<span>{{ name }}</span>{% endif %}{% endfor %}
+        </p>
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{% else %}<p class="empty-state">The schedule is on its way.</p>
+{% endfor %}

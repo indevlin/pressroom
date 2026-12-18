@@ -1,0 +1,4 @@
+{#- A start and end as people say them: "May 14, 9:00 – 10:00". Expects `a`, `b` (ISO text). -#}
+{%- set s = (a|string)|replace(' ', 'T') -%}{%- set e = ((b or '')|string)|replace(' ', 'T') -%}
+{%- macro hm(t) %}{{ t[11:16] }}{% endmacro -%}
+<time datetime="{{ s }}">{{ hm(s) }}</time>{% if e %}–<time datetime="{{ e }}">{{ hm(e) }}</time>{% endif %}

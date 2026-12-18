@@ -15,6 +15,7 @@ from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import QCheckBox, QColorDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from ..plugins.brand.model import BRAND_FILE, CORE_COLORS, DEFAULTS, Brand, problems
+from . import style
 from .widgets import Field, Header, button, confirm, empty, hbox, label, scroll, warn
 
 LOGOS = {'mark': 'Mark (icons)', 'lockup': 'Logo with name'}
@@ -31,7 +32,7 @@ class Swatch(QPushButton):
         self._paint()
 
     def _paint(self):
-        self.setStyleSheet(f'background:{self.value};border:1px solid #9aa39d;border-radius:6px;')
+        self.setStyleSheet(f'background:{self.value};border:1px solid {style.FRAME};border-radius:6px;')
 
     def _pick(self):
         c = QColorDialog.getColor(QColor(self.value), self, 'Choose a colour')
@@ -205,7 +206,7 @@ class BrandPanel(QWidget):
             img = QLabel()
             img.setFixedSize(150, 90)
             img.setAlignment(Qt.AlignCenter)
-            img.setStyleSheet('background:#fff;border:1px solid #d8ddd8;border-radius:8px;')
+            img.setStyleSheet(f'background:#fff;border:1px solid {style.LINE};border-radius:8px;')
             self.logos[role] = img
             self.show_logo(role)
             col.addWidget(img)

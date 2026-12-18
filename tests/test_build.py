@@ -4,6 +4,7 @@ import re
 
 import pytest
 
+from pressroom import settings
 from pressroom.build import Builder, BuildError, rebase
 from pressroom.shortcodes import parse_args
 
@@ -150,3 +151,15 @@ def test_changed_files_get_a_new_address(make):
     assert f'x.png?v={png[1]}' not in page() and css[0] in page()
     local = (Builder(project, local=True).build().out / 'a/index.html').read_text()
     assert '?v=' not in local
+
+
+@pytest.mark.parametrize('theme', ['standard', 'webcomic'])
+def test_the_footer_says_what_built_it(make, theme):
+    project, put = make(theme)
+    put('content/_index.md', '---\ntitle: Home\n---\nHi.\n')
+    assert 'Built with <a href="https://github.com/indevlin/pressroom">Pressroom</a>' in (Builder(project).build().out / 'index.html').read_text()
+    settings.put(project, cfg := project.config(), 'credit', 'false')
+    cfg.save()
+    assert 'credit = false' in (project.site_dir / 'site.toml').read_text() and 'Built with' not in (Builder(project).build().out / 'index.html').read_text()
+    settings.put(project, cfg, 'credit', 'true')
+    assert 'credit' not in cfg.to_dict()

@@ -1,0 +1,2 @@
+{%- set months = ['January','February','March','April','May','June','July','August','September','October','November','December'] -%}
+{%- set d = day|string -%}{{ months[d[5:7]|int - 1] }} {{ d[8:10]|int }}, {{ d[0:4] }}

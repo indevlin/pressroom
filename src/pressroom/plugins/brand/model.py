@@ -1,6 +1,6 @@
 """brand/brand.toml: a business's colours, fonts and logos, in one place.
 
-    name = "Indevlin"
+    name = "Larkfield"
 
     [colors]                 light (default) palette, CSS custom properties
     color1 = "#d8d9d8"       page background        color2  body text
@@ -162,13 +162,13 @@ class Brand:
     def css(self) -> str:
         font_vars = {f'font-{k}' if not k.startswith('font-') else k: v for k, v in self.fonts.items()}
         lines = [f'/* {self.name or "Brand"} — generated from brand.toml. Edit that file, not this one. */', '', ':root {']
-        lines += self._decls(self.colors)
+        lines += self._decls({**self.colors, **readable(self.colors, self.vars)})
         lines += self._decls(font_vars)
         lines += self._decls(self.vars)
         lines.append('}')
         if self.dark and self.dark_enabled:
             lines += ['', '@media (prefers-color-scheme: dark) {', '  :root {']
-            lines += self._decls(self.dark, '    ')
+            lines += self._decls({**self.dark, **readable({**self.colors, **self.dark}, {**self.vars, **self.dark})}, '    ')
             lines += ['  }', '}']
         return '\n'.join(lines) + '\n'
 
@@ -189,6 +189,39 @@ class Brand:
         target = self.folder / 'brand.css'
         target.write_text(self.css(), encoding='utf-8')
         return target
+
+
+# ---------------------------------------------------------------------------
+# Readable colours: text on the accent, and quieter text, worked out to pass WCAG AA (4.5:1)
+# ---------------------------------------------------------------------------
+
+def _rgb(value: str):
+    v = str(value).strip().lstrip('#')
+    if len(v) == 3:
+        v = ''.join(c * 2 for c in v)
+    if not re.fullmatch(r'[0-9a-fA-F]{6}', v):
+        return None
+    return tuple(int(v[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _mix(a, b, t: float) -> str:
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(a, b, strict=True))
+
+
+def readable(colors: dict, given: dict) -> dict:
+    """--on-accent and --muted, when brand.toml doesn't set them: the first in black or white,
+    the second the body text eased toward the page until it would drop below 4.5:1."""
+    out = {}
+    page, ink, accent = colors.get('color1'), colors.get('color2'), colors.get('accent')
+    if accent and _rgb(accent) and 'on-accent' not in given and 'on-accent' not in colors:
+        out['on-accent'] = max(('#ffffff', '#111111'), key=lambda c: contrast(c, accent))
+    if page and ink and _rgb(page) and _rgb(ink) and 'muted' not in given and 'muted' not in colors:
+        p, i = _rgb(page), _rgb(ink)
+        t = 0.45
+        while t > 0 and contrast(_mix(i, p, t), page) < 4.6:
+            t -= 0.05
+        out['muted'] = _mix(i, p, max(t, 0))
+    return out
 
 
 # ---------------------------------------------------------------------------

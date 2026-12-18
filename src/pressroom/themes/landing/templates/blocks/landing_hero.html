@@ -1,0 +1,13 @@
+{%- set h = page.params.hero or {} -%}
+<section class="lp-hero">
+  <div class="lp-hero-text">
+    <h1 class="lp-headline">{{ h.headline or site.title }}</h1>
+    {% if h.lead %}<p class="lp-lead">{{ h.lead }}</p>{% endif %}
+    <p class="lp-actions">
+      {% if h.primary %}<a class="btn btn-primary" href="{{ h.primary.url|rel_url }}">{{ h.primary.label }}</a>{% endif %}
+      {% if h.secondary %}<a class="btn" href="{{ h.secondary.url|rel_url }}">{{ h.secondary.label }}</a>{% endif %}
+    </p>
+    {% if h.note %}<p class="lp-note">{{ h.note }}</p>{% endif %}
+  </div>
+  {% if h.image %}<figure class="lp-hero-art"><img src="{{ h.image|rel_url }}" alt="{{ h.image_alt or '' }}"></figure>{% endif %}
+</section>

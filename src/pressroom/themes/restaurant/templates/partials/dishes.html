@@ -1,0 +1,16 @@
+{#- A menu section's dishes: name, marks, price, what's in it. Expects `p`, `level`, and `limit` (0 for all). -#}
+{%- set place = site.params.place or {} -%}
+{%- set marks = place.marks or {} -%}
+<ul class="dishes">
+{% for d in (p.params.dishes or [])[: (limit or 999)] %}
+  <li class="dish">
+    <div class="dish-line">
+      <h{{ level }} class="dish-name">{{ d.name }}</h{{ level }}>
+      <span class="dish-dots" aria-hidden="true"></span>
+      {% if d.price %}<span class="dish-price">{{ place.currency or '' }}{{ d.price }}</span>{% endif %}
+    </div>
+    {% if d.description %}<p class="dish-desc">{{ d.description }}</p>{% endif %}
+    {% if d.marks %}<p class="dish-marks">{% for m in d.marks %}<abbr class="mark" title="{{ marks[m] or m }}">{{ m }}</abbr><span class="sr-only"> {{ marks[m] or m }}</span>{% endfor %}</p>{% endif %}
+  </li>
+{% endfor %}
+</ul>

@@ -26,6 +26,7 @@ timezone = "America/Chicago"       # for publish times; empty uses this computer
 description = "One sentence for search engines."
 footer = "&copy; {Year} Me"        # Markdown
 notice = ""                        # small print under the footer
+credit = true                      # ends the footer with "Built with Pressroom"; false leaves it out
 plugins = ["brand"]                # brand, catalog, and installed add-ons by name
 
 [[menu]]

@@ -127,6 +127,10 @@ pressroom schedule 'Low tide' 2027-01-07 09:00
 Make a YouTube video public at the same time or earlier. The player on the page
 can't show one that's still private.
 
+The finished page, with the `webcomic` theme:
+
+![An episode on the site](images/site-comic.png)
+
 ## 7. Check and publish
 
 ```sh

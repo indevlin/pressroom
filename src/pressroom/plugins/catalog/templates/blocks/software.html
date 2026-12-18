@@ -2,6 +2,6 @@
 {% set sorted = site.software_sorted(site.catalog_of_kind("software")) %}
 {% set tops = site.catalog_tops("software") %}
 {% if sorted.rest %}
-<div class="article-meta"><span class="title">{{ tops[0].title if tops else "Software" }}</span></div>
+<div class="article-meta"><h2 class="title">{{ tops[0].title if tops else "Software" }}</h2></div>
 <div class="sw-grid">{% for p in sorted.rest[:6] %}{{ sw.card(p, site) }}{% endfor %}</div>
 {% endif %}

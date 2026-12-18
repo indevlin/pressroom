@@ -7,8 +7,8 @@
 {% if software %}
 {{ sw.filters(page, site) }}
 {% set sorted = site.software_sorted(software) %}
-<div class="sw-grid">{% for p in sorted.new + sorted.rest %}{{ sw.card(p, site) }}{% endfor %}</div>
+<div class="sw-grid">{% for p in sorted.new + sorted.rest %}{{ sw.card(p, site, 2) }}{% endfor %}</div>
 {% endif %}
 {% if goods %}
-<div class="product-grid">{% for p in goods %}{{ c.card(p, site) }}{% endfor %}</div>
+<div class="product-grid">{% for p in goods %}{{ c.card(p, site, 2) }}{% endfor %}</div>
 {% endif %}

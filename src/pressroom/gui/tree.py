@@ -1,4 +1,7 @@
-"""The tree beside every form: folders that open, pages, and what state each is in."""
+"""The tree beside every page: folders that open, files and records, what state each is in.
+
+The same file is in Cutaway, Pressroom and Proprietor (through Pressroom); only the import below differs.
+"""
 
 from __future__ import annotations
 
@@ -9,10 +12,11 @@ from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QAbstractItemView, QFrame, QMenu, QStyle, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem
 
-from .style import ACCENT, ACCENT_SOFT, HOVER, INK, MUTED, icon
+from . import style
+from .style import icon
 
 ROW = Qt.UserRole + 1
-STEP = 18
+STEP = 15
 
 
 @dataclass
@@ -22,22 +26,31 @@ class Row:
     key: str
     title: str
     sub: str = ''  # a second line
-    note: str = ''  # at the right
+    note: str = ''  # at the right, shown only when the title fits
     glyph: str = ''
     parent: str = ''
     item: object = None  # what picking it opens
     folder: bool = False
     open: bool = False  # at first
     dim: bool = False
+    strong: bool = False
+    section: bool = False  # a heading
     picks: bool = False  # can be picked with no item
     moves: bool = False  # can be dragged
     tip: str = ''
 
 
+def _chevron(down: bool):
+    if not down:
+        return icon('chevron-right', style.MUTED, 12)
+    got = icon('chevron-down', style.MUTED, 12)
+    return got if not got.isNull() else icon('chevron', style.MUTED, 12)
+
+
 class Painter(QStyledItemDelegate):
     def sizeHint(self, option, index) -> QSize:  # noqa: N802
         row: Row = index.data(ROW)
-        return QSize(60, 50 if row.sub else 32)
+        return QSize(60, 36 if row.section else 48 if row.sub else 29)
 
     def paint(self, p: QPainter, option, index) -> None:
         row: Row = index.data(ROW)
@@ -45,31 +58,42 @@ class Painter(QStyledItemDelegate):
         p.save()
         x = r.left() + 2
         picked = bool(option.state & QStyle.State_Selected)
-        ink = QColor(MUTED if row.dim else INK)
+        ink = QColor(style.MUTED if row.dim else style.INK)
         if row.glyph:
             glyph = 'folder-open' if row.glyph == 'folder' and self.parent().isExpanded(index) else row.glyph
-            icon(glyph, ACCENT if row.folder else MUTED if row.dim else INK, 18).paint(p, QRect(x, r.center().y() - 8, 18, 18))
-            x += 26
+            colour = style.ACCENT if row.strong else style.MUTED if row.folder or row.dim else style.INK
+            icon(glyph, colour, 16).paint(p, QRect(x, r.center().y() - 7 if not row.sub else r.top() + 7, 16, 16))
+            x += 23
         base = QFont(option.font)
+        if row.section:
+            r = r.adjusted(0, 7, 0, 0)
+            ink = QColor(style.INK if picked else style.MUTED)
+            base.setCapitalization(QFont.AllUppercase)
+            base.setLetterSpacing(QFont.PercentageSpacing, 108)
+            base.setPointSizeF(max(7.5, base.pointSizeF() - 1.5))
+            base.setWeight(QFont.DemiBold)
         small = QFont(base)
         small.setPointSizeF(max(7.5, base.pointSizeF() - 1.5))
         room = r.right() - x
-        if row.note:
-            p.setFont(small)
-            width = min(p.fontMetrics().horizontalAdvance(row.note) + 2, room * 3 // 5)
-            p.setPen(QColor(MUTED))
-            p.drawText(QRect(r.right() - width, r.top(), width, r.height()), Qt.AlignVCenter | Qt.AlignRight, p.fontMetrics().elidedText(row.note, Qt.ElideRight, width))
-            room -= width + 10
-        if picked or row.folder and row.item is None:
+        if picked or row.strong or row.folder and row.item is None and not self.parent().pick_all:
             base.setWeight(QFont.DemiBold)
+        line = QRect(x, r.top(), room, r.height()) if not row.sub else QRect(x, r.top() + 4, room, 21)
+        p.setFont(base)
+        free = room - p.fontMetrics().horizontalAdvance(row.title) - 12  # the name comes first
+        if row.note and free > 16:
+            p.setFont(small)
+            width = min(p.fontMetrics().horizontalAdvance(row.note) + 2, free)
+            p.setPen(QColor(style.MUTED))
+            p.drawText(QRect(r.right() - width, line.top(), width, line.height()), Qt.AlignVCenter | Qt.AlignRight, p.fontMetrics().elidedText(row.note, Qt.ElideRight, width))
+            room -= width + 10
         p.setFont(base)
         p.setPen(ink)
-        line = QRect(x, r.top(), room, r.height()) if not row.sub else QRect(x, r.top() + 5, room, 21)
-        p.drawText(line, Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(row.title, Qt.ElideRight, room))
+        p.drawText(QRect(x, line.top(), room, line.height()), Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(row.title, Qt.ElideRight, room))
         if row.sub:
             p.setFont(small)
-            p.setPen(QColor(MUTED))
-            p.drawText(QRect(x, r.top() + 25, room, 18), Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(row.sub, Qt.ElideRight, room))
+            p.setPen(QColor(style.MUTED))
+            whole = r.right() - x
+            p.drawText(QRect(x, r.top() + 25, whole, 18), Qt.AlignVCenter | Qt.AlignLeft, p.fontMetrics().elidedText(row.sub, Qt.ElideRight, whole))
         p.restore()
 
 
@@ -79,9 +103,14 @@ class Tree(QTreeWidget):
     rename = Signal(str)
     remove = Signal(str)
     opened = Signal(str)  # double-clicked
+    brought = Signal(list, str)  # files from outside, and the row they were let go on
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, pick_all: bool = False, takes_files: bool = False):
+        """``pick_all``: every row can be picked, not only those with an item. ``takes_files``: files can be dropped on it from outside."""
         super().__init__(parent)
+        self.pick_all = pick_all
+        self.takes_files = takes_files
+        self.setObjectName('files')
         self.setProperty('role', 'files')
         self.setHeaderHidden(True)
         self.setIndentation(STEP)
@@ -102,6 +131,7 @@ class Tree(QTreeWidget):
         self.can_drop: Callable[[str, str], bool] = lambda what, where: True
         self.menu_for: Callable[[str], list] = lambda key: []
         self.over = ''
+        self._drags(takes_files)
         self.currentItemChanged.connect(lambda now, _: self.picked.emit(self.key(now)) if now is not None else None)
         self.itemExpanded.connect(lambda node: self._kept(node, False))
         self.itemCollapsed.connect(lambda node: self._kept(node, True))
@@ -110,7 +140,15 @@ class Tree(QTreeWidget):
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self._menu)
 
+    def _drags(self, on: bool) -> None:
+        self.setDragEnabled(on)
+        self.setAcceptDrops(on or self.takes_files)
+        self.setDragDropMode(QAbstractItemView.DragDrop if on or self.takes_files else QAbstractItemView.NoDragDrop)
+
     # ── filling ──────────────────────────────────────────────────────────────────────────
+
+    def pickable(self, row: Row) -> bool:
+        return self.pick_all or row.item is not None or row.picks
 
     def fill(self, rows: list[Row], keep: str = '', searching: bool = False) -> None:
         """Shows these rows, with the same folders open, the same place and ``keep`` picked. Says nothing about it."""
@@ -126,7 +164,7 @@ class Tree(QTreeWidget):
             if row.tip:
                 node.setToolTip(0, row.tip)
             flags = Qt.ItemIsEnabled | Qt.ItemIsDropEnabled
-            if row.item is not None or row.picks:
+            if self.pickable(row):
                 flags |= Qt.ItemIsSelectable
             if row.moves:
                 flags |= Qt.ItemIsDragEnabled
@@ -135,10 +173,7 @@ class Tree(QTreeWidget):
             above.addChild(node) if above is not None else self.addTopLevelItem(node)
             self.nodes[row.key] = node
         self.setRootIsDecorated(any(r.parent in self.nodes or r.folder for r in rows))
-        moves = any(r.moves for r in rows)
-        self.setDragEnabled(moves)
-        self.setAcceptDrops(moves)
-        self.setDragDropMode(QAbstractItemView.DragDrop if moves else QAbstractItemView.NoDragDrop)
+        self._drags(any(r.moves for r in rows))
         for row in rows:
             self.nodes[row.key].setExpanded(searching or not self.shut.get(row.key, not row.open))
         if keep in self.nodes:
@@ -207,7 +242,7 @@ class Tree(QTreeWidget):
                 menu.addSeparator()
                 continue
             text, glyph, fn, *off = entry
-            action = menu.addAction(icon(glyph, INK, 18), text, fn) if glyph else menu.addAction(text, fn)
+            action = menu.addAction(icon(glyph, style.INK, 18), text, fn) if glyph else menu.addAction(text, fn)
             action.setEnabled(not off or not off[0])
         menu.exec(self.viewport().mapToGlobal(pos))
 
@@ -217,13 +252,30 @@ class Tree(QTreeWidget):
             self.rename.emit(key)
         elif key and e.key() == Qt.Key_Delete:
             self.remove.emit(key)
+        elif key and e.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self.opened.emit(key)
         else:
             super().keyPressEvent(e)
+
+    def dragEnterEvent(self, e) -> None:  # noqa: N802
+        outside = self.takes_files and e.mimeData().hasUrls()
+        if outside or e.source() is self:
+            e.acceptProposedAction()
+        super().dragEnterEvent(e)
+        if outside:
+            e.acceptProposedAction()
+
+    def _fits(self, e, where: str) -> bool:
+        if e.source() is self:
+            return self.can_drop(self.key(self.currentItem()), where)
+        return self.takes_files and bool(where) and e.mimeData().hasUrls()
 
     def dragMoveEvent(self, e) -> None:  # noqa: N802
         super().dragMoveEvent(e)
         self.over = self.key(self.itemAt(e.position().toPoint()))
-        if e.source() is self and self.can_drop(self.key(self.currentItem()), self.over):
+        if self._fits(e, self.over):
+            if e.source() is not self:
+                e.setDropAction(Qt.CopyAction)
             e.accept()
         else:
             self.over = ''
@@ -236,17 +288,27 @@ class Tree(QTreeWidget):
         self.viewport().update()
 
     def dropEvent(self, e) -> None:  # noqa: N802
-        what, where, self.over = self.key(self.currentItem()), self.key(self.itemAt(e.position().toPoint())), ''
+        where, self.over = self.key(self.itemAt(e.position().toPoint())), ''
         self.viewport().update()
-        e.setDropAction(Qt.IgnoreAction)
-        e.accept()
-        if e.source() is self and self.can_drop(what, where):
+        if not self._fits(e, where):
+            e.ignore()
+            return
+        if e.source() is self:
+            what = self.key(self.currentItem())
+            e.setDropAction(Qt.IgnoreAction)
+            e.accept()
             QTimer.singleShot(0, self, lambda: self.dropped.emit(what, where))
+        else:
+            given = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
+            e.setDropAction(Qt.CopyAction)
+            e.accept()
+            QTimer.singleShot(0, self, lambda: self.brought.emit(given, where))
 
     # ── drawing ──────────────────────────────────────────────────────────────────────────
 
     def drawRow(self, p: QPainter, option, index) -> None:  # noqa: N802
-        r = QRect(1, option.rect.top() + 1, self.viewport().width() - 2, option.rect.height() - 2)
+        gap = 7 if index.data(ROW).section else 0
+        r = QRect(3, option.rect.top() + 1 + gap, self.viewport().width() - 6, option.rect.height() - 2 - gap)
         picked = self.selectionModel().isSelected(index)
         under = self.viewport().mapFromGlobal(self.cursor().pos())
         hover = self.viewport().underMouse() and option.rect.top() <= under.y() <= option.rect.bottom()
@@ -254,16 +316,16 @@ class Tree(QTreeWidget):
         if picked or hover or target:
             p.save()
             p.setRenderHint(QPainter.Antialiasing)
-            p.setPen(QPen(QColor(ACCENT), 1.5) if target else Qt.NoPen)
-            p.setBrush(QColor(ACCENT_SOFT if picked or target else HOVER))
-            p.drawRoundedRect(r, 6, 6)
+            p.setPen(QPen(QColor(style.ACCENT), 1.5) if target else Qt.NoPen)
+            p.setBrush(QColor(style.ACCENT_SOFT if picked or target else style.HOVER))
+            p.drawRoundedRect(r, 5, 5)
             p.restore()
         super().drawRow(p, option, index)
 
     def drawBranches(self, p: QPainter, rect, index) -> None:  # noqa: N802
         if self.model().hasChildren(index):
-            at = QRect(rect.right() - STEP + 3, rect.center().y() - 6, 13, 13)
-            icon('chevron-down' if self.isExpanded(index) else 'chevron-right', MUTED, 14).paint(p, at)
+            at = QRect(rect.right() - STEP + 3, rect.center().y() - (3 if index.data(ROW).section else 6), 13, 13)
+            _chevron(self.isExpanded(index)).paint(p, at)
 
 
 __all__ = ['Row', 'Tree']

@@ -29,7 +29,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, TemplateNotFound
 from markupsafe import Markup
 
 from . import markdown as md
-from . import embeds, glyphs, schedule, youtube
+from . import embeds, glyphs, identity, schedule, youtube
 from .config import SITE_FILE, SiteConfig
 from .content import Page, humanize, load_content, urlize
 from .paths import bundled
@@ -86,13 +86,18 @@ class Result:
     warnings: list[str] = field(default_factory=list)
 
 
-def default_home(host, plugins) -> list[str]:
-    """The front page's blocks while site.toml lists none."""
+def default_home(host, plugins, theme: str = '') -> list[str]:
+    """The front page's blocks while site.toml lists none: a plugin's, else the theme's, else intro and news."""
     blocks = None
     for plugin in plugins:
         hook = getattr(plugin, 'default_home', None)
         blocks = (hook(host) if hook else None) or blocks
-    return blocks or ['intro', 'news']
+    if not blocks and theme:
+        for folder in theme_chain(theme, host.site_dir):
+            blocks = theme_info(folder).get('home')
+            if blocks:
+                break
+    return list(blocks or ['intro', 'news'])
 
 
 def home_blocks(host, theme: str) -> list:
@@ -140,7 +145,16 @@ class SiteView:
 
     @property
     def default_home(self) -> list[str]:
-        return default_home(self._b.ws, self._b.plugins)
+        return default_home(self._b.ws, self._b.plugins, self._b.config.theme)
+
+    @property
+    def theme_css(self) -> list[str]:
+        """Each theme's own stylesheets, the one it builds on first: ``css`` in theme.toml."""
+        out: list[str] = []
+        for folder in reversed(self._b.themes):
+            for rel in theme_info(folder).get('css', []):
+                out.append('/' + str(rel).lstrip('/'))
+        return out
 
     @property
     def pages(self) -> list[Page]:
@@ -235,6 +249,27 @@ def groupby_run(pages, key: str) -> list[dict]:
             runs.append({'name': name, 'pages': []})
         runs[-1]['pages'].append(p)
     return runs
+
+
+_HEADING = re.compile(r'<h([23])[^>]*\bid="([^"]+)"[^>]*>(.*?)</h\1>', re.S)
+
+
+def toc(html) -> list[dict]:
+    """The h2 and h3 headings of rendered HTML that have an id: level, id and text, for a table of contents."""
+    return [{'level': int(level), 'id': hid, 'text': md.plain(text)} for level, hid, text in _HEADING.findall(str(html or ''))]
+
+
+def ics_date(value) -> str:
+    """A date or time as iCalendar writes it, in UTC."""
+    if not value:
+        return ''
+    if isinstance(value, str):
+        value = dt.datetime.fromisoformat(value)
+    if isinstance(value, dt.datetime):
+        if value.tzinfo is None:
+            return value.strftime('%Y%m%dT%H%M%S')
+        return value.astimezone(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    return value.strftime('%Y%m%d')
 
 
 def by_date(pages: list[Page]) -> list[Page]:
@@ -642,8 +677,10 @@ class Builder:
             youtube=youtube.player,
             embed=lambda v: embeds.find(v, self.config.base_url),
             urlquery=lambda v: quote(str(v or '')),
+            toc=toc,
+            ics_date=ics_date,
         )
-        env.globals.update(glyph=glyphs.for_site(self.site_dir).inline, site=None)
+        env.globals.update(glyph=glyphs.for_site(self.site_dir).inline, site=None, pressroom={'name': identity.NAME, 'url': identity.HOME})
         return env
 
     def template_for(self, p: Page) -> str:

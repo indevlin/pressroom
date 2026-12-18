@@ -1,0 +1,2 @@
+{%- set marks = (site.params.place or {}).marks or {} -%}
+{% if marks %}<p class="marks-key">{% for k, v in marks.items() %}<span><abbr class="mark" title="{{ v }}">{{ k }}</abbr> {{ v }}</span>{% endfor %}</p>{% endif %}

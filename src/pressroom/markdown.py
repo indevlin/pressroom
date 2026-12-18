@@ -27,7 +27,19 @@ def make(unsafe_html: bool = True, typographer: bool = True) -> MarkdownIt:
         md.enable(['replacements', 'smartquotes'])
     md.use(footnote_plugin).use(deflist_plugin).use(attrs_block_plugin)
     md.use(anchors_plugin, min_level=1, max_level=6, slug_func=heading_id, permalink=False)
+    for rule in ('fence', 'code_block'):
+        _focusable(md, rule)
     return md
+
+
+def _focusable(md: MarkdownIt, rule: str) -> None:
+    """Code blocks can be reached by the keyboard, so a wide one can be scrolled without a mouse."""
+    draw = md.renderer.rules[rule]
+
+    def drawn(tokens, idx, options, env):
+        return draw(tokens, idx, options, env).replace('<pre>', '<pre tabindex="0">', 1)
+
+    md.add_render_rule(rule, lambda self, tokens, idx, options, env: drawn(tokens, idx, options, env))
 
 
 _default: MarkdownIt | None = None

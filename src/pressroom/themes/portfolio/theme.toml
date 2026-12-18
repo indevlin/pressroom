@@ -1,0 +1,36 @@
+description = "A portfolio: projects as a grid of covers, each with its pictures, role, year and client, filtered by kind of work."
+parent = "standard"
+css = ["res/portfolio.css"]
+home = ["intro", "work_grid"]
+
+[blocks]
+work_grid = ["Selected work", "Every project's cover, newest first, or by weight."]
+
+[starter]
+home = ["intro", "work_grid"]
+menu = [
+  { name = "Work", url = "/" },
+  { name = "All projects", url = "/work/" },
+  { name = "About", url = "/about/" },
+  { name = "Contact", url = "/contact/" },
+]
+[starter.taxonomies]
+discipline = "disciplines"
+
+[types.project]
+label = "Project"
+plural = "Projects"
+glyph = "image"
+section = "work"
+fields = [
+  { key = "description", label = "One line about it", required = true },
+  { key = "cover", label = "Cover picture", kind = "media", required = true },
+  { key = "cover_alt", label = "What the cover shows", required = true },
+  { key = "year", label = "Year", kind = "number" },
+  { key = "client", label = "Client" },
+  { key = "role", label = "Your role" },
+  { key = "disciplines", label = "Kinds of work", kind = "list" },
+  { key = "link", label = "Link to the finished thing" },
+  { key = "gallery", label = "More pictures", kind = "media" },
+  { key = "weight", label = "Order (lower first; 0 by date)", kind = "number" },
+]

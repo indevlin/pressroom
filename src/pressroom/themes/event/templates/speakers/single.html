@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<article class="container speaker-page">
+  {% include "partials/breadcrumbs.html" %}
+  <div class="speaker-head">
+    {% if page.params.photo %}<img src="{{ page.asset(page.params.photo)|rel_url }}" alt="{{ page.params.photo_alt or '' }}">{% else %}<span class="speaker-initials" aria-hidden="true">{{ page.link_title.split()|map('first')|join('')|upper }}</span>{% endif %}
+    <div><h1 class="title">{{ page.title|markdownify }}</h1>{% if page.params.role %}<p class="speaker-role">{{ page.params.role }}</p>{% endif %}</div>
+  </div>
+  <div class="article">{{ page.content|safe }}</div>
+  {% set sched = site.get_page('schedule') %}
+  {% set slug = page.url.strip('/').split('/')|last %}
+  {% set found = namespace(list=[]) %}
+  {% for p in (sched.regular_pages if sched else []) %}{% if slug in (p.params.speakers or []) %}{% set found.list = found.list + [p] %}{% endif %}{% endfor %}
+  {% set talks = found.list %}
+  {% if talks %}
+  <h2>Sessions</h2>
+  <ul>{% for p in talks|sort(attribute='params.starts') %}<li><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a> — {% set day = (p.params.starts|string)[:10] %}{% include "partials/day_name.html" %}, {% set a = p.params.starts %}{% set b = p.params.ends %}{% include "partials/when.html" %}</li>{% endfor %}</ul>
+  {% endif %}
+</article>
+{% endblock %}

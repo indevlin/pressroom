@@ -1,0 +1,15 @@
+{% set menu = site.get_page('menu') %}
+{% if menu and menu.regular_pages %}
+<section class="place-block" aria-labelledby="preview-h">
+  <h2 class="title" id="preview-h">From the menu</h2>
+  <div class="menu-preview">
+  {% for p in menu.regular_pages|by_weight %}
+    <div class="menu-card">
+      <h3><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a></h3>
+      {% set level = 4 %}{% set limit = 3 %}{% include "partials/dishes.html" %}
+    </div>
+  {% endfor %}
+  </div>
+  <p><a class="btn" href="{{ menu.url|rel_url }}">The whole menu</a></p>
+</section>
+{% endif %}

@@ -14,6 +14,8 @@
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ site.config.analytics_id }}');</script>
     {% endif %}
     <link rel="stylesheet" href="{{ '/res/default.css'|rel_url }}" />
+    {% for css in site.theme_css %}<link rel="stylesheet" href="{{ css|rel_url }}" />
+    {% endfor %}
     {% if site.file_exists('res/fonts.css') %}<link rel="stylesheet" href="{{ '/res/fonts.css'|rel_url }}" />{% endif %}
     {% if site.file_exists('res/brand.css') %}<link rel="stylesheet" href="{{ '/res/brand.css'|rel_url }}" />{% endif %}
     {% for css in site.css %}<link rel="stylesheet" href="{{ css|rel_url }}" />
@@ -35,20 +37,21 @@
 <body>
     <a class="skip-link" href="#content">Skip to content</a>
     <header>
-        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-controls="site-menu" aria-label="Menu">
         <div class="header-bar">
             {% set banner = 'banner.svg' if site.file_exists('images/banner.svg') else ('banner.png' if site.file_exists('images/banner.png') else '') %}
+            {%- set tag = 'h1' if page.is_home else 'p' %}
             {% if banner %}
-            <a class="banner" href="{{ '/'|rel_url }}"><img src="{{ ('/images/' ~ banner)|rel_url }}" alt="{{ site.title }}"></a>
+            <{{ tag }} class="site-title banner-title"><a class="banner" href="{{ '/'|rel_url }}"><img src="{{ ('/images/' ~ banner)|rel_url }}" alt="{{ site.title }}"></a></{{ tag }}>
             {% else %}
-            <h1>{{ site.title }}</h1>
+            <{{ tag }} class="site-title"><a href="{{ '/'|rel_url }}">{{ site.title }}</a></{{ tag }}>
             {% endif %}
-            <label for="nav-toggle" class="nav-toggle-label" aria-label="Toggle navigation menu">
-                <span></span><span></span><span></span>
+            <label for="nav-toggle" class="nav-toggle-label">
+                <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><b class="sr-only">Menu</b>
             </label>
         </div>
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Site">
+            <ul class="menu" id="site-menu">
                 {% for item in site.menu %}
                 <li><a href="{{ item.url|rel_url }}">{{ item.name }}</a></li>
                 {% endfor %}
@@ -63,6 +66,7 @@
         <hr/>
         {% include "partials/foot_extra.html" ignore missing %}
         {% if site.config.footer %}{{ site.config.footer|replace('{Year}', site.year|string)|markdownify }}{% endif %}
+        {% if site.config.credit %}<p class="credit">Built with <a href="{{ pressroom.url }}">{{ pressroom.name }}</a></p>{% endif %}
     </footer>
 </body>
 </html>

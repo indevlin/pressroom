@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QLineEdit, QListView, Q
 from .. import glyphs
 from .brand_panel import Swatch
 from .style import INK, svg_icon
+from . import style
 from .widgets import Header, button, card, hbox, label, warn
 
 
@@ -40,7 +41,7 @@ class GlyphsPanel(QWidget):
         bl = QVBoxLayout(self.box)
         bl.setContentsMargins(16, 12, 16, 14)
         self.name = label('', 'section')
-        self.colour = Swatch('#1f2a24', lambda: None)
+        self.colour = Swatch(style.INK, lambda: None)
         self.size = QSpinBox()
         self.size.setRange(0, 2000)
         self.size.setSpecialValueText('as drawn')

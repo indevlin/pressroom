@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <div class="container">
-  <div class="article-meta"><span class="title">{{ page.title|markdownify }}</span></div>
+  <div class="article-meta"><h1 class="title">{{ page.title|markdownify }}</h1></div>
   <hr/>
   <ul>{% for t in page.pages|selectattr("parent", "equalto", page) recursive %}<li><a href="{{ t.url|rel_url }}">{{ t.term }}</a> ({{ t.pages|length }}){% if t.children %}<ul>{{ loop(t.children) }}</ul>{% endif %}</li>{% endfor %}</ul>
 </div>

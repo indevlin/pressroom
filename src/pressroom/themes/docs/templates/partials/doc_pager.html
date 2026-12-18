@@ -1,0 +1,21 @@
+{%- set doc = namespace(flat=[]) -%}
+{%- macro walk(section) -%}
+  {%- for p in section.pages -%}
+    {%- set doc.flat = doc.flat + [p] -%}
+    {%- if p.kind == 'section' %}{{ walk(p) }}{% endif -%}
+  {%- endfor -%}
+{%- endmacro -%}
+{%- set root = site.get_page('docs') -%}
+{%- if root %}{{ walk(root) }}{% endif -%}
+{%- set urls = doc.flat|map(attribute='url')|list -%}
+{%- if page.url in urls -%}
+{%- set n = urls.index(page.url) -%}
+{%- set before = doc.flat[n - 1] if n > 0 else none -%}
+{%- set after = doc.flat[n + 1] if n + 1 < doc.flat|length else none -%}
+{%- else -%}
+{%- set before = none %}{% set after = doc.flat[0] if doc.flat else none -%}
+{%- endif %}
+<nav class="doc-pager" aria-label="Previous and next">
+  {% if before %}<a rel="prev" href="{{ before.url|rel_url }}"><span>Previous</span> {{ before.link_title }}</a>{% endif %}
+  {% if after %}<a rel="next" href="{{ after.url|rel_url }}"><span>Next</span> {{ after.link_title }}</a>{% endif %}
+</nav>

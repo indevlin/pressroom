@@ -1,0 +1,9 @@
+{%- set hours = (site.params.place or {}).hours or [] -%}
+{% if hours %}
+<section class="place-block" aria-labelledby="hours-h">
+  <h2 class="title" id="hours-h">Opening hours</h2>
+  <table class="hours"><tbody>
+    {% for h in hours %}<tr><th scope="row">{{ h.days }}</th><td>{{ h.times }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endif %}

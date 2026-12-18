@@ -564,6 +564,10 @@ class AdminApp(App):
         done, box = threading.Event(), []
 
         def answered(value) -> None:
+            if secret:
+                from .. import debuglog
+
+                debuglog.secret(value)
             box.append(value)
             done.set()
 

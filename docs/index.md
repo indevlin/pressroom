@@ -1,5 +1,7 @@
 # Pressroom
 
+![Pages in their folders, with a page's form](images/pages.png)
+
 Websites written in Markdown, published when you say. The same work can be done in
 the window, in a full-screen terminal interface, or as commands.
 
@@ -30,5 +32,7 @@ the window, in a full-screen terminal interface, or as commands.
 
 - [Themes](themes.md): templates, and the webcomic theme
 - [Plugins and embedding](plugins.md)
+- [Building it, and releases](building.md)
 - [Brand marks](brand-marks.md): adding a service's logo to the icons
 - [To do](todo.md)
+- [Problems, bug reports and the disclaimer](problems.md)

@@ -1,0 +1,25 @@
+description = "Documentation: chapters in order with a contents sidebar, a table of contents on each page, and previous and next links."
+parent = "standard"
+css = ["res/docs.css"]
+home = ["intro", "doc_start"]
+
+[blocks]
+doc_start = ["Contents", "Every chapter and its pages, in order."]
+
+[starter]
+home = ["intro", "doc_start"]
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Documentation", url = "/docs/" },
+  { name = "About", url = "/about/" },
+]
+
+[types.doc]
+label = "Documentation page"
+plural = "Documentation"
+glyph = "bookmark"
+section = "docs"
+fields = [
+  { key = "description", label = "What it covers" },
+  { key = "weight", label = "Place in its chapter", kind = "number" },
+]

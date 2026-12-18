@@ -1,0 +1,29 @@
+description = "A blog: posts with authors, tags, reading time and covers, the newest on the front page, an archive by year."
+parent = "standard"
+css = ["res/blog.css"]
+home = ["intro", "latest_posts"]
+
+[blocks]
+latest_posts = ["Latest posts", "The ten newest posts, with their opening lines."]
+
+[starter]
+home = ["intro", "latest_posts"]
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Posts", url = "/posts/" },
+  { name = "Tags", url = "/tags/" },
+  { name = "About", url = "/about/" },
+]
+
+[types.post]
+label = "Post"
+plural = "Posts"
+glyph = "file-text"
+section = "posts"
+fields = [
+  { key = "description", label = "Summary", required = true },
+  { key = "author", label = "Author" },
+  { key = "cover", label = "Cover picture", kind = "media" },
+  { key = "cover_alt", label = "What the cover shows" },
+  { key = "tags", label = "Tags", kind = "list" },
+]

@@ -34,6 +34,8 @@ one or make a new one.
 
 **Categories and tags** in the sidebar is where they're looked after:
 
+![Categories inside one another](images/categories.png)
+
 - **New category** makes one before anything uses it. It isn't on the site until a page is
   filed under it.
 - **File pages under it…** picks pages from a list.

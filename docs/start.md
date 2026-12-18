@@ -2,22 +2,26 @@
 
 ## Installing
 
-Linux and macOS, from the source folder:
+1. Get the archive for your system from the
+   [releases page](https://github.com/indevlin/pressroom/releases) and unpack it.
+2. Open it:
 
-```sh
-python3 -m pip install '.[gui,tui,sftp]'
+| | |
+|---|---|
+| Linux | `./install.sh` puts the `pressroom` command in `~/.local/bin` and an entry in the menu. Or run `./pressroom` where it is |
+| Windows | double-click `pressroom.exe`. If SmartScreen stops it, **More info**, then **Run anyway** |
+| macOS | move **Pressroom** to Applications and open it. The first time, macOS refuses: allow it under **System Settings > Privacy & Security**. It's for Apple silicon; on an Intel Mac, [build it](building.md) |
+
+The programs aren't signed with a Windows or Apple certificate, which is why those two ask.
+[How to check a download](building.md#checking-a-download).
+
+On macOS the command is inside the application. To have it as `pressroom`:
+
+```
+sudo ln -s /Applications/Pressroom.app/Contents/MacOS/Pressroom /usr/local/bin/pressroom
 ```
 
-Windows:
-
-```
-py -m pip install ".[gui,tui,sftp]"
-```
-
-Leave out a part you don't want: `gui` is the window, `tui` the terminal
-interface, `sftp` publishing to a web host by SFTP. `scripts/build.sh` makes one
-file with everything in it instead, in `dist/`; with `--install` it's put in
-`~/.local/bin` too.
+To run it from the source instead, or build it yourself: [Building it](building.md).
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
@@ -25,8 +29,9 @@ file with everything in it instead, in `dist/`; with `--install` it's put in
 | Publishing to a web host (`sftp://`) | yes | yes | yes |
 | Publishing to your own server, on a schedule | with ssh and rsync | with ssh and rsync | from WSL |
 
-Pressroom is tested on Linux. Nothing in it is particular to Linux, but the
-other two have not been tried yet.
+Pressroom is made and used on Linux. Each release is built, started and given
+a few commands on all three before it's published, but hasn't been used for long on Windows
+or macOS.
 
 ## A first site
 
@@ -36,6 +41,9 @@ In the window: **New site**, then a name, a theme and a folder. Or:
 pressroom init ~/sites/strip 'My Strip' --theme webcomic --url https://example.com/
 pressroom -s strip preview
 ```
+
+`--theme` is one of `standard`, `blog`, `docs`, `portfolio`, `event`, `landing`,
+`restaurant` or `webcomic`; each starts with sample pages. See [Themes](themes.md).
 
 The folder holds everything the site is made of. Keep it in git if you can.
 
@@ -51,10 +59,12 @@ strip/
 ## Three interfaces
 
 ```sh
-pressroom gui
-pressroom tui
-pressroom list
+pressroom              # the window
+pressroom tui          # full screen in a terminal
+pressroom list         # commands
 ```
+
+With no desktop to open a window on, as over SSH, `pressroom` lists its commands.
 
 They work on the same files, so you can change between them at any time, and
 edit the files yourself. A site opens by its name from anywhere, or by being in

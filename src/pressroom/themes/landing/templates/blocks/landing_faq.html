@@ -1,0 +1,9 @@
+{% set qs = page.params.faq or [] %}
+{% if qs %}
+<section class="lp-section" id="questions" aria-labelledby="faq-h">
+  <h2 class="lp-h2" id="faq-h">{{ page.params.faq_title or 'Questions' }}</h2>
+  <div class="lp-faq">
+    {% for q in qs %}<details><summary>{{ q.q }}</summary><div class="article">{{ q.a|markdown }}</div></details>{% endfor %}
+  </div>
+</section>
+{% endif %}

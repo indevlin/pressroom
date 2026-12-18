@@ -6,7 +6,7 @@
 {% set l = page.params.listing or {} %}
 <div class="container">
   {% include "partials/breadcrumbs.html" %}
-  <div class="article-meta"><span class="title">{{ page.title|markdownify }}</span></div>
+  <div class="article-meta"><h1 class="title">{{ page.title|markdownify }}</h1></div>
   <hr/>
   <div class="product-layout">
     {% if l.images %}

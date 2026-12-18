@@ -4,6 +4,8 @@
 opens files in your editor (`$VISUAL`, `$EDITOR`, or `editor` in the
 [settings](usage.md#the-programs-own-settings)).
 
+![The pages of a site in the terminal](images/terminal.png)
+
 | Key | |
 |---|---|
 | n | new page: pick a kind, then give it a title |

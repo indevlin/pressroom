@@ -1,0 +1,52 @@
+description = "A restaurant or café: the menu in sections with prices and dietary marks, opening hours, where to find you and how to book."
+parent = "standard"
+css = ["res/restaurant.css"]
+home = ["place_hero", "intro", "menu_preview", "place_hours", "place_find"]
+
+[blocks]
+place_hero = ["Welcome", "A picture, the tagline, and the booking and menu buttons, from [params.place]."]
+menu_preview = ["From the menu", "Each menu section's name and its first dishes."]
+place_hours = ["Opening hours", "The week's hours, from [params.place.hours]."]
+place_find = ["Find us", "The address, a map link, the phone number and the email."]
+
+[starter]
+home = ["place_hero", "intro", "menu_preview", "place_hours", "place_find"]
+tagline = "Seasonal food, cooked simply"
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Menu", url = "/menu/" },
+  { name = "About", url = "/about/" },
+]
+[starter.params.place]
+image = "/images/hero.webp"
+image_alt = "A plate of colourful food, seen from above"
+booking = "https://example.com/book"
+booking_label = "Book a table"
+phone = "+1 555 0100"
+email = "hello@example.com"
+address = "12 Market Street, Springfield"
+map = "https://www.openstreetmap.org/search?query=12%20Market%20Street%20Springfield"
+currency = "$"
+note = "Tell us about allergies when you order; we'll tell you what's in everything."
+hours = [
+  { days = "Monday", times = "Closed" },
+  { days = "Tuesday to Thursday", times = "12:00–14:30, 17:30–22:00" },
+  { days = "Friday and Saturday", times = "12:00–14:30, 17:30–23:00" },
+  { days = "Sunday", times = "12:00–16:00" },
+]
+[starter.params.place.marks]
+V = "Vegetarian"
+VG = "Vegan"
+GF = "Gluten free"
+N = "Contains nuts"
+
+[types.menu_section]
+label = "Menu section"
+plural = "Menu"
+glyph = "list"
+section = "menu"
+fields = [
+  { key = "weight", label = "Order", kind = "number" },
+  { key = "description", label = "A line under its name" },
+  { key = "served", label = "When it's served" },
+]

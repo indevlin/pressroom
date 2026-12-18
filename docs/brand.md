@@ -3,6 +3,8 @@
 One folder holds a name, colours, fonts and logos. The website reads it, and so
 does any other application that makes things for the same business.
 
+![The Brand panel](images/brand.png)
+
 ```
 brand/
   brand.toml      the only file to change
@@ -21,7 +23,8 @@ color3 = "#d9dbdd"      # borders and panels
 color4 = "#2d5f8a"      # headings and links
 accent = "#4f8fc0"      # highlights
 paper = "#ececea"       # inset surfaces
-muted = "#5d6166"       # quiet text
+muted = "#5d6166"       # quiet text; left out, one readable on the page is worked out
+on-accent = "#ffffff"   # text on accent buttons; left out, white or near-black, whichever reads better
 
 [colors.dark]           # used when the reader's device is dark
 enabled = true

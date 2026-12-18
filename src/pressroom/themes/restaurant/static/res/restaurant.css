@@ -1,0 +1,35 @@
+/* Restaurant: a picture and buttons, the menu with prices and marks, hours, finding it. */
+:root { --content-width: min(60rem, 100%); }
+.btn-primary, a.btn-primary:link, a.btn-primary:visited { background: var(--accent); border-color: var(--accent); color: var(--on-accent) !important; font-weight: 700; }
+.place-hero { margin: 1rem 0 1.5rem; }
+.place-hero-img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; display: block; border-radius: 12px; }
+@media (max-width: 600px) { .place-hero-img { aspect-ratio: 4 / 3; } }
+.place-hero-text { text-align: center; }
+.place-tagline { font-size: clamp(1.2rem, 4vw, 1.7rem); margin: 1rem 0 0.5rem; font-style: italic; }
+.place-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin: 0.75rem 0 0; }
+.place-block { margin: 2rem 0; }
+.menu-preview { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin: 1rem 0; }
+.menu-card { padding: 1rem; border: 1px solid var(--color3); border-radius: 10px; background: var(--paper); }
+.menu-card h3 { margin: 0 0 0.5rem; }
+.dishes { list-style: none; padding: 0; margin: 0.5rem 0 1rem; }
+.dish { padding: 0.55rem 0; }
+.dish-line { display: flex; align-items: baseline; gap: 0.5rem; }
+.dish-name { margin: 0; font-size: 1em; font-variant-caps: normal; font-weight: 600; }
+.dish-dots { flex: 1; border-bottom: 1px dotted var(--muted); transform: translateY(-0.25em); min-width: 1rem; }
+.dish-price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dish-desc { margin: 0.15rem 0 0; color: var(--muted); }
+.dish-marks { margin: 0.25rem 0 0; display: flex; gap: 0.3rem; }
+.mark { display: inline-block; font-size: 0.75em; font-weight: 700; padding: 0.05rem 0.4rem; border: 1px solid currentColor; border-radius: 4px; text-decoration: none; cursor: help; }
+.marks-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; color: var(--muted); font-size: 0.9em; }
+.marks-key .mark { color: var(--color2); }
+.menu-jump ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.menu-jump a { display: inline-block; padding: 0.35rem 0.85rem; border: 1px solid var(--color3); border-radius: 999px; text-decoration: none !important; }
+.menu-section { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--color3); scroll-margin-top: 1rem; }
+.menu-section h2 { margin-bottom: 0.2rem; }
+.menu-served, .menu-desc { color: var(--muted); margin: 0.1rem 0; }
+.menu-note { font-style: italic; color: var(--muted); }
+.hours { border-collapse: collapse; width: 100%; max-width: 32rem; }
+.hours th, .hours td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--color3); vertical-align: top; }
+.hours th { font-weight: 600; width: 45%; }
+.place-address { font-style: normal; }
+.place-address p { margin: 0.3rem 0; overflow-wrap: anywhere; }

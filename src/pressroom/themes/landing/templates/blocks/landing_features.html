@@ -1,0 +1,11 @@
+{% set items = page.params.features or [] %}
+{% if items %}
+<section class="lp-section" id="features" aria-labelledby="features-h">
+  <h2 class="lp-h2" id="features-h">{{ page.params.features_title or 'What it does' }}</h2>
+  <ul class="lp-features">
+    {% for f in items %}
+    <li>{% if f.glyph %}<span class="lp-glyph" aria-hidden="true">{{ glyph(f.glyph) }}</span>{% endif %}<h3>{{ f.title }}</h3><p>{{ f.text|markdownify }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

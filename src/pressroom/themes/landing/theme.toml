@@ -1,0 +1,22 @@
+description = "A landing page for one product or service: a headline and buttons, features, screenshots, pricing, questions and a closing call to action, all from the front page's settings."
+parent = "standard"
+css = ["res/landing.css"]
+home = ["landing_hero", "landing_features", "landing_shots", "intro", "landing_pricing", "landing_faq", "landing_cta"]
+
+[blocks]
+landing_hero = ["Headline", "The headline, a line under it, two buttons and a picture: hero in the front page's front matter."]
+landing_features = ["Features", "A grid of what it does: features."]
+landing_shots = ["Screenshots", "Pictures with captions: shots."]
+landing_pricing = ["Pricing", "Plans side by side: plans."]
+landing_faq = ["Questions", "Questions that open to their answers: faq."]
+landing_cta = ["Closing call to action", "One more button at the bottom: cta."]
+
+[starter]
+home = ["landing_hero", "landing_features", "landing_shots", "intro", "landing_pricing", "landing_faq", "landing_cta"]
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Features", url = "/#features" },
+  { name = "Pricing", url = "/#pricing" },
+  { name = "Questions", url = "/#questions" },
+  { name = "About", url = "/about/" },
+]

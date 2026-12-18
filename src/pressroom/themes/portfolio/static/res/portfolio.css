@@ -1,0 +1,31 @@
+/* Portfolio: a grid of covers, a project page with its facts and pictures. */
+:root { --content-width: min(72rem, 100%); }
+
+.work-grid { list-style: none; margin: 1rem 0 2rem; padding: 0; display: grid; gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.work-card a { display: block; text-decoration: none !important; color: inherit; }
+.work-cover { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--paper); }
+.work-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.work-card a:hover .work-cover img, .work-card a:focus-visible .work-cover img { transform: scale(1.03); }
+.work-name { display: block; padding: 0.6rem 0.1rem 0; }
+.work-title { margin: 0; font-size: 1.05em; font-variant-caps: normal; }
+.work-meta { display: block; color: var(--muted); font-size: 0.9em; }
+.work-filter ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 0.75rem 0 0; }
+.work-filter a { display: inline-block; padding: 0.3rem 0.8rem; border: 1px solid var(--color3); border-radius: 999px; text-decoration: none !important; }
+.work-filter a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent) !important; }
+.project-lead { font-size: 1.15em; color: var(--muted); margin: 0.25rem 0 1rem; }
+.project-cover { margin: 0 0 1.5rem; }
+.project-cover img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.project-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 860px) { .project-body { grid-template-columns: 15rem minmax(0, 1fr); } }
+.project-facts { margin: 0; }
+.project-facts dt { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.75rem; }
+.project-facts dd { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
+.project-gallery { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); margin: 2rem 0; }
+.project-gallery figure { margin: 0; }
+.project-gallery img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.project-gallery figcaption { color: var(--muted); font-size: 0.9em; margin-top: 0.35rem; }
+.project-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--color3); padding-top: 1rem; margin-top: 2rem; }
+.project-nav a { text-decoration: none; }
+.project-nav a span { display: block; font-size: 0.8em; color: var(--muted); }
+.project-nav a[rel="next"] { margin-left: auto; text-align: right; }

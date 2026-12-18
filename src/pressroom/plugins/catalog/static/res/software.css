@@ -225,7 +225,8 @@ a.chip-active, a.chip-active:link, a.chip-active:visited, a.chip-active:hover {
   font-size: 0.82em; color: var(--muted); margin: 0.45rem 0 0; text-align: center;
 }
 
-.sw-layout { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+.sw-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.sw-body { min-width: 0; }
 @media (min-width: 1000px) {
   .sw-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
   .sw-layout .sw-panel { position: sticky; top: 1rem; grid-column: 2; grid-row: 1; }

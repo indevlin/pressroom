@@ -1,0 +1,12 @@
+{%- set place = site.params.place or {} -%}
+{% if place.address or place.phone or place.email %}
+<section class="place-block" aria-labelledby="find-h">
+  <h2 class="title" id="find-h">Find us</h2>
+  <address class="place-address">
+    {% if place.address %}<p>{{ place.address }}{% if place.map %} · <a href="{{ place.map }}" rel="noopener">Open a map</a>{% endif %}</p>{% endif %}
+    {% if place.phone %}<p>Phone: <a href="tel:{{ place.phone|replace(' ', '') }}">{{ place.phone }}</a></p>{% endif %}
+    {% if place.email %}<p>Email: <a href="mailto:{{ place.email }}">{{ place.email }}</a></p>{% endif %}
+  </address>
+  {% if place.note %}<p class="menu-note">{{ place.note }}</p>{% endif %}
+</section>
+{% endif %}

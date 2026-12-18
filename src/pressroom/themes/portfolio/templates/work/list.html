@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container wide">
+  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% set kinds = site.taxonomies.get('disciplines') %}
+  {% if kinds and kinds.pages %}
+  <nav class="work-filter" aria-label="Kinds of work"><ul>
+    <li><a href="{{ page.url|rel_url }}" aria-current="page">All</a></li>
+    {% for t in kinds.pages %}<li><a href="{{ t.url|rel_url }}">{{ t.term or t.title }}</a></li>{% endfor %}
+  </ul></nav>
+  {% endif %}
+  <ul class="work-grid">{% for p in page.regular_pages|by_weight %}{% set level = 2 %}{% include "partials/work_card.html" %}{% else %}<li class="empty-state">No projects yet.</li>{% endfor %}</ul>
+</div>
+{% endblock %}

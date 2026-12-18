@@ -1,0 +1,17 @@
+{#- One post in a list: cover, title, date, reading time, opening lines. Expects `p` and `level`. -#}
+{%- set words = (p.content|plainify|wordcount) -%}
+<article class="post-card">
+  {% if p.params.cover %}
+  <a class="post-card-cover" href="{{ p.url|rel_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{{ p.asset(p.params.cover)|rel_url }}" alt="" loading="lazy">
+  </a>
+  {% endif %}
+  <div class="post-card-text">
+    <h{{ level or 2 }} class="post-card-title"><a href="{{ p.url|rel_url }}">{{ p.link_title }}</a></h{{ level or 2 }}>
+    <p class="post-byline">
+      {% if p.date %}<time datetime="{{ p.date|iso_date }}">{{ p.date|date_long }}</time>{% endif %}
+      <span aria-hidden="true">·</span> {{ [1, (words / 220)|round(0, 'ceil')|int]|max }} min read
+    </p>
+    <p class="post-card-summary">{{ p.description or (p.summary|plainify|truncate_text(220)) }}</p>
+  </div>
+</article>

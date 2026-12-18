@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block main %}
+<article class="container wide project">
+  {% include "partials/breadcrumbs.html" %}
+  <header class="project-head">
+    <h1 class="title">{{ page.title|markdownify }}</h1>
+    {% if page.description %}<p class="project-lead">{{ page.description }}</p>{% endif %}
+  </header>
+  {% if page.params.cover %}
+  <figure class="project-cover"><img src="{{ page.asset(page.params.cover)|rel_url }}" alt="{{ page.params.cover_alt or '' }}"></figure>
+  {% endif %}
+  <div class="project-body">
+    <dl class="project-facts">
+      {% if page.params.client %}<dt>Client</dt><dd>{{ page.params.client }}</dd>{% endif %}
+      {% if page.params.role %}<dt>Role</dt><dd>{{ page.params.role }}</dd>{% endif %}
+      {% if page.params.year %}<dt>Year</dt><dd>{{ page.params.year }}</dd>{% endif %}
+      {% set kinds = page.get_terms('disciplines') %}
+      {% if kinds %}<dt>Kind of work</dt><dd>{% for t in kinds %}<a href="{{ t.url|rel_url }}">{{ t.term or t.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if page.params.link %}<dt>See it</dt><dd><a href="{{ page.params.link }}" rel="noopener">{{ page.params.link|replace('https://', '')|replace('http://', '') }}</a></dd>{% endif %}
+    </dl>
+    <div class="article">{{ page.content|safe }}</div>
+  </div>
+  {% set gallery = page.params.gallery or [] %}
+  {% if gallery %}
+  <section class="project-gallery" aria-label="More pictures">
+    {% for g in gallery %}{% set src = g.src if g is mapping else g %}
+    <figure><a href="{{ page.asset(src)|rel_url }}"><img src="{{ page.asset(src)|rel_url }}" alt="{{ g.alt if g is mapping else '' }}" loading="lazy"></a>{% if g is mapping and g.caption %}<figcaption>{{ g.caption }}</figcaption>{% endif %}</figure>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <nav class="post-nav project-nav" aria-label="More projects">
+    {% if page.prev %}<a rel="prev" href="{{ page.prev.url|rel_url }}"><span>Previous project</span> {{ page.prev.link_title }}</a>{% endif %}
+    {% if page.next %}<a rel="next" href="{{ page.next.url|rel_url }}"><span>Next project</span> {{ page.next.link_title }}</a>{% endif %}
+  </nav>
+</article>
+{% endblock %}

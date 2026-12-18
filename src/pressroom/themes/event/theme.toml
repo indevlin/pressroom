@@ -1,0 +1,55 @@
+description = "One event: when and where, a schedule by day, speakers, tickets, and a file to add it to a calendar."
+parent = "standard"
+css = ["res/event.css"]
+home = ["event_hero", "intro", "event_schedule", "event_speakers", "event_venue"]
+
+[blocks]
+event_hero = ["The event", "Name, dates, place and the tickets button, from [params.event] in site.toml."]
+event_schedule = ["Schedule", "Every session, by day and time."]
+event_speakers = ["Speakers", "Everyone speaking, with their picture and role."]
+event_venue = ["Venue", "The address, a map link, and getting there."]
+
+[starter]
+home = ["event_hero", "intro", "event_schedule", "event_speakers", "event_venue"]
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Schedule", url = "/schedule/" },
+  { name = "Speakers", url = "/speakers/" },
+  { name = "About", url = "/about/" },
+]
+[starter.params.event]
+starts = "2027-05-14T09:00:00"
+ends = "2027-05-15T17:00:00"
+timezone = "America/Chicago"
+venue = "Riverside Hall"
+address = "100 River Street, Springfield"
+map = "https://www.openstreetmap.org/search?query=100%20River%20Street%20Springfield"
+tickets = "https://example.com/tickets"
+tickets_label = "Get tickets"
+price = "From $40"
+getting_there = "Ten minutes' walk from the station. Step-free entrance on River Street."
+
+[types.session]
+label = "Session"
+plural = "Schedule"
+glyph = "calendar"
+section = "schedule"
+fields = [
+  { key = "starts", label = "Starts (date and time)", required = true },
+  { key = "ends", label = "Ends (date and time)" },
+  { key = "room", label = "Room" },
+  { key = "speakers", label = "Speakers (their page names)", kind = "list" },
+  { key = "kind", label = "Kind", choices = ["Talk", "Workshop", "Panel", "Break", "Social"] },
+]
+
+[types.speaker]
+label = "Speaker"
+plural = "Speakers"
+glyph = "user"
+section = "speakers"
+fields = [
+  { key = "role", label = "Role and organisation" },
+  { key = "photo", label = "Photo", kind = "media" },
+  { key = "photo_alt", label = "What the photo shows" },
+  { key = "weight", label = "Order", kind = "number" },
+]

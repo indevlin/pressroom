@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  <div class="article-meta"><h1 class="title">{{ page.title|markdownify }}</h1></div>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% set posts = site.regular_pages('posts') %}
+  {% for year, group in posts|groupby('date.year')|sort(attribute='grouper', reverse=True) %}
+  <section class="post-year" aria-labelledby="year-{{ year }}">
+    <h2 id="year-{{ year }}">{{ year }}</h2>
+    {% for p in group|sort(attribute='date', reverse=True) %}{% set level = 3 %}{% include "partials/post_card.html" %}{% endfor %}
+  </section>
+  {% else %}
+  <p class="empty-state">No posts yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

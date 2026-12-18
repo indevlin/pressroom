@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import getpass
+import os
 import shutil
 import sys
 import time
 from pathlib import Path
 
-from .. import NAME, SLUG, __version__, cutaway, glyphs, identity, starter
+from .. import NAME, SLUG, __version__, cutaway, debuglog, glyphs, identity, starter
+from ..paths import config_dir
 from .. import settings as site_settings
 from ..build import BuildError, Builder, available_themes, theme_info, theme_dir
 from ..config import SiteConfig
@@ -55,7 +57,11 @@ def ask(q: str, yes: bool = False) -> bool:
 def answer(question: str, secret: bool) -> str | None:
     if not sys.stdin.isatty():
         return None
-    return getpass.getpass(f'{question}: ') if secret else input(f'{question} ')
+    if not secret:
+        return input(f'{question} ')
+    got = getpass.getpass(f'{question}: ')
+    debuglog.secret(got)
+    return got
 
 
 def rel(ops: Ops, path: Path) -> str:
@@ -516,6 +522,9 @@ def cmd_help(a, _cfg) -> int:
 
 def cmd_gui(a, cfg: Config) -> int:
     try:
+        from ..gui import style
+
+        style.start(sys.argv[:1], NAME, env=identity.ENV_PREFIX)  # colours first: the window's modules read them as they load
         from ..gui.main import run
     except ImportError as exc:
         fail(f'the window needs PySide6: pip install PySide6-Essentials ({exc})')
@@ -545,6 +554,7 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     ap = argparse.ArgumentParser(prog=program, description=f'{NAME} {__version__}: build, schedule and publish static sites')
     ap.add_argument('-s', '--site', default='', help=argparse.SUPPRESS if hosted else 'a site name or folder (default: the one you are in, else the last used)')
     ap.add_argument('--version', action='version', version=f'{NAME} {__version__}')
+    ap.add_argument('--debug', action='store_true', help='write everything it does to a log file to send with a bug report, credentials left out; --debug=FILE picks the file')
     sub = ap.add_subparsers(dest='command', metavar='COMMAND')
 
     def add(name: str, fn, text: str, needs_site: bool = True):
@@ -670,10 +680,20 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     return ap
 
 
+def shows_windows() -> bool:
+    """Whether there is a desktop to open a window on."""
+    return not sys.platform.startswith('linux') or any(os.environ.get(name) for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'QT_QPA_PLATFORM'))
+
+
 def main(argv: list[str] | None = None, host=None, program: str = SLUG, name: str = '') -> int:
-    """``host`` is another application's project; the commands then act on it."""
+    """With no arguments, the window. ``host`` is another application's project; the commands then act on it."""
     identity.COMMAND = program
     ap = parser(program, host is not None)
+    argv, wanted = debuglog.take(sys.argv[1:] if argv is None else argv, identity.ENV_PREFIX)
+    if wanted is not None and not debuglog.active():
+        debuglog.start(wanted, NAME, __version__, config_dir(), argv)
+    if not argv and host is None and shows_windows():
+        argv = ['gui']
     a = ap.parse_args(argv)
     if not a.command:
         ap.print_help()

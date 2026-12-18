@@ -65,6 +65,7 @@ ALL = [
     Setting('robots', 'Let search engines list the site', 'look', 'flag'),
     Setting('footer', 'Footer', 'footer', hint='Markdown. {Year} becomes the current year'),
     Setting('notice', 'Small print', 'footer', hint='Shown under the footer'),
+    Setting('credit', 'Say the site is built with Pressroom', 'footer', 'flag', hint='A small line at the end of the footer'),
     Setting('deploy.target', 'Where it goes', 'publish', hint='sftp:// works everywhere. user@host:/folder uses rsync', example='sftp://me@example.com/var/www/site', check=_target),
     Setting('deploy.chown', 'File owner on the server', 'publish', hint='rsync only', example='www-data:www-data'),
     Setting('deploy.host', 'Server', 'server', hint='Anything ssh accepts. When set, it is used instead of the folder above', example='root@server.example'),

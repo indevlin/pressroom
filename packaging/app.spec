@@ -9,6 +9,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_sub
 ROOT = Path(SPECPATH).parent
 SRC = ROOT / 'src'
 PACKAGE = SRC / 'pressroom'
+NAME = 'Pressroom'
 sys.path.insert(0, str(SRC))
 
 datas = [(str(p), str(Path('pressroom') / p.parent.relative_to(PACKAGE))) for p in PACKAGE.rglob('*') if p.is_file() and p.suffix not in ('.py', '.pyc')]
@@ -22,5 +23,20 @@ more_datas, binaries, more_hidden = collect_all('textual')
 a = Analysis(
     [str(ROOT / 'packaging' / 'entry.py')], pathex=[str(SRC)], binaries=binaries, datas=datas + more_datas, hiddenimports=hidden + more_hidden,
     excludes=['tkinter', 'pytest', 'numpy', 'IPython', 'matplotlib'])
+
+# On Linux fonts are found by the system's own libraries: older ones can't read a newer system's settings.
+if sys.platform.startswith('linux'):
+    a.binaries = [b for b in a.binaries if not Path(b[0]).name.startswith(('libfontconfig.so', 'libfreetype.so', 'libexpat.so'))]
+
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name='Pressroom', console=True, upx=False)
+utf8 = [('X utf8', None, 'OPTION')]  # files and output are UTF-8, whatever the system's own encoding
+if sys.platform == 'darwin':
+    exe = EXE(pyz, a.scripts, utf8, exclude_binaries=True, name=NAME, console=False, upx=False)
+    app = BUNDLE(
+        COLLECT(exe, a.binaries, a.datas, name=NAME, upx=False), name=f'{NAME}.app', icon=None, bundle_identifier=f'com.indevlin.{NAME.lower()}',
+        info_plist={'CFBundleDisplayName': NAME, 'CFBundleShortVersionString': (ROOT / 'version').read_text().strip(), 'NSHighResolutionCapable': True})
+else:
+    # On Windows the console goes away when nobody opened one: a double-click shows the window alone.
+    exe = EXE(
+        pyz, a.scripts, utf8, a.binaries, a.datas, [], name=NAME, icon=None, upx=False, console=True,
+        hide_console='hide-early' if sys.platform == 'win32' else None)

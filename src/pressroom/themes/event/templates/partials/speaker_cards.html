@@ -1,0 +1,13 @@
+{%- set sp = site.get_page('speakers') -%}
+<ul class="speakers">
+{% for p in (sp.regular_pages|by_weight if sp else []) %}
+  <li class="speaker">
+    <a href="{{ p.url|rel_url }}">
+      {% if p.params.photo %}<img src="{{ p.asset(p.params.photo)|rel_url }}" alt="" loading="lazy">{% else %}<span class="speaker-initials" aria-hidden="true">{{ p.link_title.split()|map('first')|join('')|upper }}</span>{% endif %}
+      <h{{ level }} class="speaker-name">{{ p.link_title }}</h{{ level }}>
+    </a>
+    {% if p.params.role %}<p class="speaker-role">{{ p.params.role }}</p>{% endif %}
+  </li>
+{% else %}<li class="empty-state">Speakers will be announced soon.</li>
+{% endfor %}
+</ul>

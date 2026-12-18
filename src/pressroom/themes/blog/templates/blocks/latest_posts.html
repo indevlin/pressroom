@@ -1,0 +1,7 @@
+{% set posts = site.regular_pages('posts') %}
+<section class="post-list" aria-labelledby="latest-posts">
+  <h2 class="title" id="latest-posts">Latest posts</h2>
+  {% for p in posts[:10] %}{% set level = 3 %}{% include "partials/post_card.html" %}
+  {% else %}<p class="empty-state">No posts yet.</p>{% endfor %}
+  {% if posts|length > 10 %}<p><a class="btn" href="{{ '/posts/'|rel_url }}">Every post</a></p>{% endif %}
+</section>

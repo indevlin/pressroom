@@ -1,0 +1,9 @@
+{%- set ev = site.params.event or {} -%}
+{% if ev.venue or ev.address %}
+<section class="event-block event-venue" aria-labelledby="venue-heading">
+  <h2 class="title" id="venue-heading">Venue</h2>
+  <address><strong>{{ ev.venue }}</strong>{% if ev.address %}<br>{{ ev.address }}{% endif %}</address>
+  {% if ev.getting_there %}<p>{{ ev.getting_there }}</p>{% endif %}
+  {% if ev.map %}<p><a href="{{ ev.map }}" rel="noopener">Open a map</a></p>{% endif %}
+</section>
+{% endif %}

@@ -4,6 +4,8 @@ The things you make, sell or publish. Each item gets a page, filed under its
 category. Turn it on in **Site settings > Parts**, or with `plugins = ["catalog"]`
 in `site.toml`.
 
+![The Catalog panel](images/catalog.png)
+
 ## Categories
 
 A tree, as deep as you need, with the items in it. Drag an item or a category to move it, and

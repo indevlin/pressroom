@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="container">
+  {% include "partials/breadcrumbs.html" %}
+  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% if page.params.served %}<p class="menu-served">{{ page.params.served }}</p>{% endif %}
+  {% include "partials/marks_key.html" %}
+  {% set p = page %}{% set level = 2 %}{% set limit = 0 %}{% include "partials/dishes.html" %}
+  {% if page.content|trim %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  <p><a href="{{ '/menu/'|rel_url }}">The whole menu</a></p>
+</div>
+{% endblock %}

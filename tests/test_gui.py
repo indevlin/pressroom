@@ -333,3 +333,26 @@ def test_the_catalog_is_a_tree(window, monkeypatch):
     monkeypatch.setattr(mod, 'warn', lambda *a: said.append(a[1]))
     panel.delete_category()
     assert said == ['Not empty']
+
+
+def test_nothing_after_it_opens_the_window(monkeypatch, capsys):
+    from pressroom.admin import cli
+
+    opened = []
+    monkeypatch.setattr(cli, 'cmd_gui', lambda *a: opened.append(a) or 0)
+    monkeypatch.setattr('sys.argv', ['pressroom'])
+    assert cli.main() == 0 and len(opened) == 1
+    for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'QT_QPA_PLATFORM'):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr('sys.platform', 'linux')
+    assert cli.main() == 2 and len(opened) == 1 and 'usage' in capsys.readouterr().out
+
+
+def test_help_shows_pictures(window):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QTextDocument
+
+    window.help()
+    assert window.help_window.open('window')
+    picture = window.help_window.view.document().resource(QTextDocument.ImageResource, QUrl('images/pages.png'))
+    assert 0 < picture.width() <= 680

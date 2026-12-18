@@ -1,0 +1,31 @@
+/* Event: a hero with the facts and the tickets button, a schedule by day, speakers. */
+:root { --content-width: min(64rem, 100%); }
+.event-hero { padding: 2rem 1.25rem; margin: 1rem 0 1.5rem; border-radius: 12px; background: var(--paper); border: 1px solid var(--color3); text-align: center; }
+.event-name { font-size: clamp(1.8rem, 6vw, 3rem); margin: 0; line-height: 1.1; }
+.event-tagline { font-size: 1.15em; margin: 0.5rem 0 0; }
+.event-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 2rem; margin: 1.25rem 0; }
+.event-facts dt { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.event-facts dd { margin: 0.1rem 0 0; font-weight: 600; }
+.event-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0; }
+.btn-primary, a.btn-primary:link, a.btn-primary:visited { background: var(--accent); border-color: var(--accent); color: var(--on-accent) !important; font-weight: 700; }
+.event-block { margin: 2rem 0; }
+.schedule-date { margin: 1.5rem 0 0.5rem; font-size: 1.15em; border-bottom: 2px solid var(--accent); padding-bottom: 0.25rem; }
+.sessions { list-style: none; margin: 0; padding: 0; }
+.session { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--color3); }
+@media (min-width: 600px) { .session { grid-template-columns: 8.5rem minmax(0, 1fr); } }
+.session-time { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.session-title { margin: 0; font-size: 1.05em; font-variant-caps: normal; }
+.session-meta { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.92em; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.session-meta.big { font-size: 1em; display: block; }
+.session-kind { font-weight: 600; }
+.is-break .session-title { font-style: italic; font-weight: 400; }
+.speakers { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.speaker { text-align: center; }
+.speaker a { text-decoration: none !important; display: block; }
+.speaker img, .speaker-initials { width: 8rem; height: 8rem; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 0.5rem; }
+.speaker-initials { display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); font-size: 2rem; font-weight: 700; }
+.speaker-name { margin: 0; font-size: 1em; font-variant-caps: normal; }
+.speaker-role { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9em; }
+.speaker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin: 1rem 0; }
+.speaker-head img, .speaker-head .speaker-initials { width: 7rem; height: 7rem; border-radius: 50%; object-fit: cover; margin: 0; }
+.event-venue address { font-style: normal; margin-bottom: 0.5rem; }

@@ -2,7 +2,7 @@
 
 In the order they're used: [a comic, start to finish](workflow.md).
 
-`pressroom -s SITE COMMAND`. SITE is a registered name or a folder. Without
+`pressroom -s SITE COMMAND`, or `pressroom --site SITE COMMAND`. SITE is a registered name or a folder. Without
 `-s` it's the site you are in, else the last one used. Every command takes `-h`.
 
 ## Commands
@@ -36,7 +36,7 @@ In the order they're used: [a comic, start to finish](workflow.md).
 | `status`, `log`, `rollback` | what the server is serving, its record, the previous push |
 | `server setup`, `server vhost` | installs the scheduler; prints Apache configuration |
 | `doctor` | checks the tools, the site and the server |
-| `gui [SITE]` | [the window](window.md) |
+| nothing, or `gui [SITE]` | [the window](window.md) |
 | `tui` | [the terminal interface](terminal.md) |
 | `help [PAGE or WORDS]` | this documentation |
 
@@ -54,6 +54,7 @@ changes it after checking it. An empty value takes it out.
 ```sh
 pressroom settings
 pressroom settings timezone Europe/London
+pressroom settings credit false            # no "Built with Pressroom" in the footer
 pressroom settings cutaway.channel https://www.youtube.com/@example
 ```
 

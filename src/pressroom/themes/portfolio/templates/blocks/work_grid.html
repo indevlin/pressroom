@@ -1,0 +1,7 @@
+{% set work = site.get_page('work') %}
+<section aria-labelledby="selected-work">
+  <h2 class="title" id="selected-work">Selected work</h2>
+  {% if work and work.regular_pages %}
+  <ul class="work-grid">{% for p in work.regular_pages|by_weight %}{% set level = 3 %}{% include "partials/work_card.html" %}{% endfor %}</ul>
+  {% else %}<p class="empty-state">No projects yet.</p>{% endif %}
+</section>

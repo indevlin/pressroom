@@ -1,8 +1,9 @@
 # Third-party notices
 
-An installed or built Pressroom uses these, each under its own licence.
+Pressroom is under the [MIT License](LICENSE). It uses these, each under its own license,
+and a built binary contains them.
 
-| Component | Licence | Used for |
+| Component | License | Used for |
 |---|---|---|
 | PyYAML | MIT | front matter |
 | Jinja2, MarkupSafe | BSD 3-Clause | templates |
@@ -18,16 +19,18 @@ An installed or built Pressroom uses these, each under its own licence.
 | Qt for Python (PySide6, Shiboken) and Qt | LGPL 3 | the window |
 | Python | PSF License | built binaries |
 
-## Built binaries
+## Qt and Paramiko under the LGPL
 
-Qt and Paramiko are under the LGPL. Anyone given a binary must also get the
-licence texts and be able to run it with their own build of those libraries.
-A one-file binary unpacks them as ordinary files each time it starts, which
-makes swapping them awkward. For copies that leave the company, use a folder build
-(`COLLECT` in `packaging/app.spec`) and put the LGPL 2.1, LGPL 3 and GPL 3
-texts from gnu.org beside it.
+Qt and Qt for Python are used unmodified, under the LGPL 3, and Paramiko under
+the LGPL 2.1. The texts are in
+[licenses/](licenses/), which is in every archive beside the binary.
+
+Anyone may replace those libraries with their own build of them. The whole source of
+Pressroom is public, `packaging/` has the build's instructions, and the libraries are
+installed with pip, so `scripts/build.sh` makes the same binary with whichever version of
+them is installed.
 
 ## Icons
 
-The icons in `src/pressroom/assets/glyphs/ui` are Indevlin's own. Brand marks belong to
+The icons in `src/pressroom/assets/glyphs/ui` are part of Pressroom, under the same license. Brand marks belong to
 their owners; `src/pressroom/assets/glyphs/brands/SOURCES.txt` says where each came from.

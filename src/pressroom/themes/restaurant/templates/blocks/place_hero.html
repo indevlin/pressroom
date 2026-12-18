@@ -1,0 +1,12 @@
+{%- set place = site.params.place or {} -%}
+<section class="place-hero">
+  {% if place.image %}<img class="place-hero-img" src="{{ place.image|rel_url }}" alt="{{ place.image_alt or '' }}">{% endif %}
+  <div class="place-hero-text">
+    {% if site.config.tagline %}<p class="place-tagline">{{ site.config.tagline }}</p>{% endif %}
+    <p class="place-actions">
+      {% if place.booking %}<a class="btn btn-primary" href="{{ place.booking }}" rel="noopener">{{ place.booking_label or 'Book a table' }}</a>{% endif %}
+      <a class="btn" href="{{ '/menu/'|rel_url }}">See the menu</a>
+      {% if place.phone %}<a class="btn" href="tel:{{ place.phone|replace(' ', '') }}">Call {{ place.phone }}</a>{% endif %}
+    </p>
+  </div>
+</section>

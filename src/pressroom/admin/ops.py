@@ -288,7 +288,7 @@ class Ops:
                 if f.required and value in (None, '', []):
                     problems.append(f'{item.slug}: {f.label or f.key} is empty')
                 if f.kind == 'media':
-                    for m in value or []:
+                    for m in [value] if isinstance(value, (str, dict)) and value else value or []:
                         src = m.get('src') if isinstance(m, dict) else m
                         if not src:
                             problems.append(f'{item.slug}: a {f.key} entry has no src')

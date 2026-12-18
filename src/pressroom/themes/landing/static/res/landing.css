@@ -1,0 +1,40 @@
+/* Landing page: headline, features, screenshots, pricing, questions, closing call to action. */
+:root { --content-width: min(70rem, 100%); }
+.btn-primary, a.btn-primary:link, a.btn-primary:visited { background: var(--accent); border-color: var(--accent); color: var(--on-accent) !important; font-weight: 700; }
+.lp-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; padding: 2rem 0 2.5rem; }
+@media (min-width: 900px) { .lp-hero:has(.lp-hero-art) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.lp-headline { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.08; margin: 0; font-variant-caps: normal; }
+.lp-lead { font-size: 1.2em; margin: 1rem 0 0; max-width: 36rem; }
+.lp-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 0; }
+.lp-actions .btn { padding: 0.7rem 1.2rem; font-size: 1.05em; }
+.lp-note { color: var(--muted); font-size: 0.9em; margin-top: 0.75rem; }
+.lp-hero-art { margin: 0; }
+.lp-hero-art img { width: 100%; height: auto; border-radius: 14px; display: block; }
+.lp-section { padding: 2rem 0; border-top: 1px solid var(--color3); scroll-margin-top: 1rem; }
+.lp-h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 0 0 1.25rem; text-align: center; }
+.lp-features { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.lp-features li { padding: 1.1rem; border: 1px solid var(--color3); border-radius: 10px; background: var(--paper); }
+.lp-features h3 { margin: 0.25rem 0 0.4rem; font-size: 1.05em; font-variant-caps: normal; }
+.lp-features p { margin: 0; }
+.lp-glyph svg { width: 1.8rem; height: 1.8rem; color: var(--accent); }
+.lp-shots { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.lp-shots figure { margin: 0; }
+.lp-shots img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--color3); }
+.lp-shots figcaption { color: var(--muted); font-size: 0.9em; margin-top: 0.4rem; text-align: center; }
+.lp-plans { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: stretch; }
+.lp-plan { display: flex; flex-direction: column; padding: 1.4rem; border: 1px solid var(--color3); border-radius: 12px; background: var(--paper); }
+.lp-plan.is-featured { border: 2px solid var(--accent); }
+.lp-plan h3 { margin: 0; font-variant-caps: normal; }
+.lp-badge { display: inline-block; align-self: flex-start; margin: 0.4rem 0 0; padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 0.8em; font-weight: 700; }
+.lp-price { margin: 0.75rem 0; }
+.lp-amount { font-size: 2em; font-weight: 700; }
+.lp-per { color: var(--muted); }
+.lp-includes { padding-left: 1.2rem; margin: 0.5rem 0 1.25rem; flex: 1; }
+.lp-includes li { margin: 0.3rem 0; }
+.lp-plan .btn { text-align: center; }
+.lp-faq { max-width: 44rem; margin: 0 auto; }
+.lp-faq details { border-bottom: 1px solid var(--color3); padding: 0.5rem 0; }
+.lp-faq summary { cursor: pointer; font-weight: 600; padding: 0.5rem 0; }
+.lp-faq .article { padding: 0 0 0.5rem; }
+.lp-cta { text-align: center; padding: 2.5rem 1.25rem; margin: 2rem 0; border-radius: 14px; background: var(--paper); border: 1px solid var(--color3); }
+.lp-cta h2 { margin: 0 0 0.5rem; }

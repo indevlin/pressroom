@@ -1,0 +1,18 @@
+{% set plans = page.params.plans or [] %}
+{% if plans %}
+<section class="lp-section" id="pricing" aria-labelledby="pricing-h">
+  <h2 class="lp-h2" id="pricing-h">{{ page.params.pricing_title or 'Pricing' }}</h2>
+  <ul class="lp-plans">
+    {% for p in plans %}
+    <li class="lp-plan{% if p.featured %} is-featured{% endif %}">
+      <h3>{{ p.name }}</h3>
+      {% if p.featured %}<p class="lp-badge">Most chosen</p>{% endif %}
+      <p class="lp-price"><span class="lp-amount">{{ p.price }}</span>{% if p.per %} <span class="lp-per">{{ p.per }}</span>{% endif %}</p>
+      {% if p.blurb %}<p>{{ p.blurb }}</p>{% endif %}
+      <ul class="lp-includes">{% for x in p.includes or [] %}<li>{{ x }}</li>{% endfor %}</ul>
+      {% if p.url %}<a class="btn{% if p.featured %} btn-primary{% endif %}" href="{{ p.url|rel_url }}">{{ p.label or 'Choose ' ~ p.name }}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

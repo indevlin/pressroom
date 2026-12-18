@@ -1,6 +1,6 @@
 # Films from Cutaway
 
-Cutaway writes down what it made: films, poster, transcript, cast and the
+[Cutaway](https://github.com/indevlin/cutaway) makes films from still pictures, and writes down what it made: films, poster, transcript, cast and the
 addresses the films were uploaded to. Pressroom turns that into pages.
 
 ```sh

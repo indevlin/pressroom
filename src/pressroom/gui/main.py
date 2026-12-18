@@ -16,6 +16,7 @@ from ..identity import NAME
 from ..plugin import BUILT_IN, built_in
 from ..project import Project, ProjectError
 from .shell import Shell
+from ..legal import DISCLAIMER
 from .style import start
 from .widgets import Field, button, card, empty, hbox, label, warn
 
@@ -73,7 +74,9 @@ class NewSite(QDialog):
 
 class MainWindow(Shell):
     NAME = NAME
-    ABOUT = f'{NAME} {__version__}\n\nWebsites, written in Markdown and published on a schedule.\nIndevlin, LLC · indevlin.com'
+    ABOUT = 'Websites, written in Markdown and published on a schedule.\nIndevlin, LLC · indevlin.com'
+    VERSION = __version__
+    DISCLAIMER = DISCLAIMER
 
     def __init__(self):
         self.config = Config.load()

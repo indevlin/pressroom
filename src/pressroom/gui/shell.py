@@ -25,7 +25,11 @@ GROUPS = (('write', 'Content'), ('look', 'Look'), ('publish', 'Publishing'))
 
 class Shell(QMainWindow):
     NAME = ''
-    ABOUT = ''
+    ABOUT = ''  # a line or two under the name and version
+    VERSION = ''
+    DISCLAIMER = ''
+    ORG = 'Indevlin'
+    ENV = ''  # $<ENV>_THEME
 
     def __init__(self):
         super().__init__()
@@ -100,7 +104,38 @@ class Shell(QMainWindow):
         entries = [('Contents', QKeySequence.HelpContents, self.help), ('Search…', 'Ctrl+Shift+H', lambda: self.help(search=True)), None]
         for n, book in enumerate(books):
             entries += [(p.title, '', lambda p=p, n=n: self.help(p.name, n)) for p in book.pages()[1:]] if n == 0 else [(f'{book.title}: contents', '', lambda n=n: self.help('index', n))]
-        self.menu('&Help', [*entries, None, (f'About {self.NAME}', '', lambda: QMessageBox.about(self, f'About {self.NAME}', self.ABOUT))])
+        self.colours_menu()
+        self.menu('&Help', [*entries, None, (f'About {self.NAME}', '', self.about)])
+
+    def colours_menu(self) -> None:
+        from PySide6.QtGui import QActionGroup
+
+        from . import style
+
+        sub = self.menuBar().addMenu('&View').addMenu('Colours')
+        group = QActionGroup(self)
+        now = style.chosen(self.ORG, self.NAME, self.ENV or self.NAME.upper())
+        for value, text in (('system', 'Same as the desktop'), ('light', 'Light'), ('dark', 'Dark')):
+            action = QAction(text, self, checkable=True)
+            action.setChecked(value == now)
+            action.triggered.connect(lambda _=False, v=value: self.set_colours(v))
+            group.addAction(action)
+            sub.addAction(action)
+
+    def set_colours(self, choice: str) -> None:
+        from . import style
+
+        style.remember(self.ORG, self.NAME, choice)
+        if style.resolve(choice) != style.SCHEME:
+            QMessageBox.information(self, self.NAME, f'{self.NAME} uses these colours from the next time it opens.')
+
+    def about(self) -> None:
+        import html
+
+        text = f'<b>{html.escape(self.NAME)} {html.escape(self.VERSION)}</b><p>{html.escape(self.ABOUT).replace(chr(10), "<br>")}</p><p>MIT License.</p>'
+        if self.DISCLAIMER:
+            text += f'<p style="font-size:small">{html.escape(self.DISCLAIMER)}</p>'
+        QMessageBox.about(self, f'About {self.NAME}', text)
 
     def more_menus(self) -> list[tuple[str, list]]:
         return []

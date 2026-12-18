@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block main %}
+{%- set place = site.params.place or {} -%}
+<div class="container">
+  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+  {% set sections = page.regular_pages|by_weight %}
+  {% if sections|length > 1 %}
+  <nav class="menu-jump" aria-label="Menu sections"><ul>{% for p in sections %}<li><a href="#{{ p.url.strip('/').split('/')|last }}">{{ p.link_title }}</a></li>{% endfor %}</ul></nav>
+  {% endif %}
+  {% include "partials/marks_key.html" %}
+  {% for p in sections %}
+  <section class="menu-section" id="{{ p.url.strip('/').split('/')|last }}" aria-labelledby="{{ p.url.strip('/').split('/')|last }}-h">
+    <h2 id="{{ p.url.strip('/').split('/')|last }}-h">{{ p.link_title }}</h2>
+    {% if p.params.served %}<p class="menu-served">{{ p.params.served }}</p>{% endif %}
+    {% if p.description %}<p class="menu-desc">{{ p.description }}</p>{% endif %}
+    {% set level = 3 %}{% set limit = 0 %}{% include "partials/dishes.html" %}
+    {% if p.content|trim %}<div class="article">{{ p.content|safe }}</div>{% endif %}
+  </section>
+  {% else %}<p class="empty-state">The menu is on its way.</p>
+  {% endfor %}
+  {% if place.note %}<p class="menu-note">{{ place.note }}</p>{% endif %}
+</div>
+{% endblock %}

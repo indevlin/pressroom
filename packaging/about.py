@@ -15,6 +15,9 @@ SPEC = 'packaging/app.spec'
 VERSION_ARGS = ['--version']
 REQUIRES = ['pyinstaller>=6.6', 'pytest>=8.0', *PROJECT['dependencies'], *(d for part in ('gui', 'tui', 'sftp') for d in PROJECT['optional-dependencies'][part])]
 MODULES = ['textual', 'yaml', 'jinja2', 'markdown_it', 'mdit_py_plugins', 'PIL', 'rich', 'paramiko', 'PySide6']
+#: What moves the application's own files, and commands the finished binary has to manage. {tmp} is an empty folder.
+HOME = 'PRESSROOM_CONFIG_DIR'
+TRIES = [['init', '{tmp}/site', 'Larkfield', '--theme', 'webcomic', '--plugins', 'brand,catalog'], ['-s', '{tmp}/site', 'build'], ['help', 'start']]
 INCLUDE = ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'licenses']
 
 
