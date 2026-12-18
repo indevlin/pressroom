@@ -6,6 +6,8 @@ Last updated: 20261217
 
 ## Unreleased
 
+**20261218: Initial Public Release.** Everything below is part of it.
+
 ### Added: six new themes
 - `blog`, `docs`, `portfolio`, `event`, `landing` and `restaurant`, each starting a site with sample pages, pictures, a menu and a front page that builds as it is. See docs/themes.md.
 - A theme can add styles (`css`), choose the front page's blocks (`home`), and give new sites pages, pictures and settings (`[starter]` and a `starter/` folder).
@@ -25,7 +27,7 @@ Last updated: 20261217
 - `--debug` (or `PRESSROOM_DEBUG=1`) writes everything Pressroom does to a log file, and says where, leaving out passwords, keys, tokens and other secrets. See docs/problems.md.
 
 ### Added: disclaimer
-- **Help → About** and the README say Pressroom comes with no warranty and no liability.
+- **Help → About** and the new DISCLAIMER file say Pressroom comes with no warranty and no liability.
 
 ### Fixed
 - `check` read a media field holding one file name as a list of letters.
