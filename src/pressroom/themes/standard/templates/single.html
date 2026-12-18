@@ -3,8 +3,8 @@
 <div class="container">
   {% include "partials/breadcrumbs.html" %}
   <div class="article-meta">
-    {% if page.date %}<time class="inlineRight margin-half" datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time>{% endif %}
     <h1 class="title">{{ page.title|markdownify }}</h1>
+    {% if page.date %}<p class="meta-date"><time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time></p>{% endif %}
     {{ page.params.author or site.config.author }}
     <br/><br/>
     {% with taxonomy = "tags" %}{% include "partials/terms.html" %}{% endwith %}

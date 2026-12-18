@@ -318,6 +318,7 @@ main {
   font-size: 1.4em;
 }
 h1.title, h2.title { margin: 0; line-height: 1.25; }
+.meta-date { margin: 0.35em 0 0; font-size: 0.9em; }
 
 @media (min-width: 600px) {
   .title {
