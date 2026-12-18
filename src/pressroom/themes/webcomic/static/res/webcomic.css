@@ -135,6 +135,8 @@ h2 { font-size: 1.6rem; margin: 2.5rem 0 1rem; }
 
 footer { max-width: var(--page); margin: 0 auto; padding: 2rem var(--gutter) 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.975rem; }
 footer p { margin: 0 0 0.75rem; max-width: 85ch; }
+footer .credit { font-size: 0.85rem; }
+footer .credit .built-with { white-space: nowrap; }
 
 @media (max-width: 480px) {
   .menu ul { padding: 0 calc(var(--gutter) - 0.5rem); }

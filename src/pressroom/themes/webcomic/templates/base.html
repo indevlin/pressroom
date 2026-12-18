@@ -51,9 +51,8 @@
   </main>
   <footer>
     {% include "partials/foot_extra.html" ignore missing %}
-    {% if site.config.footer %}<p>{{ site.config.footer|replace('{Year}', site.year|string)|markdownify }}</p>{% endif %}
+    {% include "partials/footer_line.html" %}
     {% if site.config.notice %}<p class="notice">{{ site.config.notice|markdownify }}</p>{% endif %}
-    {% if site.config.credit %}<p class="credit">Built with <a href="{{ pressroom.url }}">{{ pressroom.name }}</a></p>{% endif %}
   </footer>
 </body>
 </html>

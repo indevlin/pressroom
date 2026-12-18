@@ -339,6 +339,7 @@ footer {
 footer .credit {
   font-size: 0.85em;
 }
+footer .credit .built-with { white-space: nowrap; }
 
 /* Style */
 

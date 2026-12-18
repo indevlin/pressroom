@@ -1,0 +1,8 @@
+{#- The copyright line, then "Built with Pressroom" after it on the same line. -#}
+{%- set copy = site.config.footer|replace('{Year}', site.year|string) if site.config.footer else '' -%}
+{%- if copy or site.config.credit -%}
+<p class="credit">
+  {%- if copy %}<span class="copyright">{{ copy|markdownify }}</span>{% endif -%}
+  {%- if site.config.credit %}<span class="built-with">{% if copy %}<span class="credit-sep" aria-hidden="true"> · </span>{% endif %}Built with <a href="{{ pressroom.url }}">{{ pressroom.name }}</a></span>{% endif -%}
+</p>
+{%- endif %}

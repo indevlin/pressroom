@@ -6,6 +6,9 @@ Last updated: 20261218
 
 ## Unreleased
 
+### Changed
+- "Built with Pressroom" follows the copyright on the same line, in the same smaller size.
+
 ### Fixed
 - `standard`: a page's date is under its title, so a long title no longer runs under the date.
 

@@ -40,10 +40,11 @@ Filters: rel_url, abs_url, markdown, markdownify, plainify, date_long,
 iso_date, truncate_text, urlize, humanize, by_date, by_weight, groupby_run,
 srcset, rebase, urlquery, embed (a video link's player: `.src`, `.name`, `.tall`, or nothing). Global: glyph(name), and pressroom (`.name`, `.url`).
 
-A theme with a footer of its own can end it the way the built-in ones do:
+A theme with a footer of its own can end it the way the built-in ones do, with
+the copyright from `footer` and "Built with Pressroom" after it on one line:
 
 ```html
-{% if site.config.credit %}<p class="credit">Built with <a href="{{ pressroom.url }}">{{ pressroom.name }}</a></p>{% endif %}
+{% include "partials/footer_line.html" %}
 ```
 
 A section with a `sequence` also gets `/<section>/pages.json`, its addresses in
