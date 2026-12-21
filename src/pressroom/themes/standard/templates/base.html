@@ -29,6 +29,11 @@
     {% if img %}<meta property="og:image" content="{{ img|abs_url }}">{% endif %}
     <meta property="og:site_name" content="{{ site.title }}">
     <link rel="canonical" href="{{ page.url|abs_url }}">
+    {%- set mark = namespace(src='') %}{% for ext in ('svg', 'png', 'webp') %}{% if not mark.src and site.file_exists('logo/mark.' ~ ext) %}{% set mark.src = '/logo/mark.' ~ ext %}{% endif %}{% endfor %}
+    {% if site.file_exists('images/favicon.png') %}<link rel="icon" type="image/png" href="{{ '/images/favicon.png'|rel_url }}">
+    {% elif mark.src %}<link rel="icon" href="{{ mark.src|rel_url }}"{% if mark.src.endswith('.svg') %} type="image/svg+xml"{% endif %}>{% endif %}
+    {% if site.file_exists('images/apple-touch-icon.png') %}<link rel="apple-touch-icon" href="{{ '/images/apple-touch-icon.png'|rel_url }}">
+    {% elif mark.src.endswith('.png') %}<link rel="apple-touch-icon" href="{{ mark.src|rel_url }}">{% endif %}
     {% if site.version %}<meta name="version" content="{{ site.version }}">{% endif %}
     {% if not page.is_page %}<link rel="alternate" type="application/rss+xml" href="{{ (page.path ~ 'index.xml')|rel_url }}" title="{{ site.title }}">{% endif %}
     {% include "partials/head_extra.html" ignore missing %}
@@ -39,10 +44,11 @@
     <header>
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-controls="site-menu" aria-label="Menu">
         <div class="header-bar">
-            {% set banner = 'banner.svg' if site.file_exists('images/banner.svg') else ('banner.png' if site.file_exists('images/banner.png') else '') %}
+            {%- set banner = namespace(src='') %}
+            {%- for name in ['images/banner.svg', 'images/banner.png'] + (['logo/lockup.svg', 'logo/lockup.png', 'logo/lockup.webp'] if site.config.header_logo else []) %}{% if not banner.src and site.file_exists(name) %}{% set banner.src = '/' ~ name %}{% endif %}{% endfor %}
             {%- set tag = 'h1' if page.is_home else 'p' %}
-            {% if banner %}
-            <{{ tag }} class="site-title banner-title"><a class="banner" href="{{ '/'|rel_url }}"><img src="{{ ('/images/' ~ banner)|rel_url }}" alt="{{ site.title }}"></a></{{ tag }}>
+            {% if banner.src %}
+            <{{ tag }} class="site-title banner-title"><a class="banner" href="{{ '/'|rel_url }}"><img src="{{ banner.src|rel_url }}" alt="{{ site.title }}"></a></{{ tag }}>
             {% else %}
             <{{ tag }} class="site-title"><a href="{{ '/'|rel_url }}">{{ site.title }}</a></{{ tag }}>
             {% endif %}

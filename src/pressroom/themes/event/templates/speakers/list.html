@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <div class="container">
-  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% include "partials/page_band.html" %}
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
   {% set level = 2 %}{% include "partials/speaker_cards.html" %}
 </div>

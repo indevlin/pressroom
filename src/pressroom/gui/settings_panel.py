@@ -66,6 +66,14 @@ class SettingsPanel(QWidget):
             w = QComboBox()
             w.addItems(s.choices(self.host))
             w.currentTextChanged.connect(self.mark)
+            if s.key == 'theme':
+                w.currentTextChanged.connect(self.theme_changed)
+                self.inputs[s.key] = w
+                tryit = button('Try in preview', 'eye', tip='See the site with this theme, without saving it', on_click=lambda: self.window.preview(theme=w.currentText()))
+                row = QWidget()
+                row.setLayout(hbox(w, tryit))
+                row.layout().setContentsMargins(0, 0, 0, 0)
+                return Field(s.label, row, s.hint or 'Saving a new theme offers to add its sample pages and settings')
         else:
             w = QLineEdit()
             w.setPlaceholderText(f'e.g. {s.example}' if s.example else '')
@@ -95,19 +103,49 @@ class SettingsPanel(QWidget):
         )
 
     def build_home(self, lay) -> None:
-        offered = home_blocks(self.host, self.host.config().theme)
-        self.offered = {b.id: b for b in offered}
-        self.blocks = None
-        if not offered:
-            return
-        lay.addWidget(label('Front page', 'section'))
-        lay.addWidget(label('Tick what it shows. Drag to change the order.', 'hint'))
+        self.home_title = label('Front page', 'section')
+        self.home_hint = label('Tick what it shows. Drag to change the order.', 'hint')
         self.blocks = QListWidget()
         self.blocks.setDragDropMode(QAbstractItemView.InternalMove)
-        self.blocks.setFixedHeight(min(300, 14 + 38 * len(offered)))
         self.blocks.itemChanged.connect(self.mark)
         self.blocks.model().rowsMoved.connect(self.mark)
-        lay.addWidget(self.blocks)
+        for w in (self.home_title, self.home_hint, self.blocks):
+            lay.addWidget(w)
+        self.offer_blocks(self.host.config().theme)
+
+    def offer_blocks(self, theme: str) -> None:
+        """The blocks the theme's front page can have; a theme that lays out its own front page has none."""
+        try:
+            offered = home_blocks(self.host, theme)
+        except Exception:  # an unknown theme: the save says so
+            offered = []
+        self.offered = {b.id: b for b in offered or []}
+        self.blocks_theme = theme
+        for w in (self.home_title, self.home_hint, self.blocks):
+            w.setVisible(bool(self.offered))
+        self.blocks.setFixedHeight(min(300, 14 + 38 * max(1, len(self.offered))))
+
+    def fill_blocks(self, chosen: list[str]) -> None:
+        self.blocks.blockSignals(True)
+        self.blocks.clear()
+        chosen = [b for b in chosen if b in self.offered] or self.default_home()
+        for bid in chosen + [b for b in self.offered if b not in chosen]:
+            b = self.offered.get(bid)
+            if b is None:
+                continue
+            item = QListWidgetItem(f'{b.title}: {b.summary}')
+            item.setData(Qt.UserRole, b.id)
+            item.setFlags((item.flags() | Qt.ItemIsUserCheckable) & ~Qt.ItemIsDropEnabled)
+            item.setCheckState(Qt.Checked if bid in chosen else Qt.Unchecked)
+            self.blocks.addItem(item)
+        self.blocks.blockSignals(False)
+
+    def theme_changed(self, theme: str) -> None:
+        """Another theme's front page has other blocks: offer those, with its own choice ticked."""
+        if self.loading or not theme or theme == self.blocks_theme:
+            return
+        self.offer_blocks(theme)
+        self.fill_blocks([])
 
     def build_parts(self, lay) -> None:
         lay.addWidget(label('Parts', 'section'))
@@ -151,17 +189,8 @@ class SettingsPanel(QWidget):
         for m in self.cfg.menu:
             self.menu_row(m.name, m.url)
         if self.blocks is not None:
-            self.blocks.clear()
-            chosen = [b for b in self.cfg.home if b in self.offered] or self.default_home()
-            for bid in chosen + [b for b in self.offered if b not in chosen]:
-                b = self.offered.get(bid)
-                if b is None:
-                    continue
-                item = QListWidgetItem(f'{b.title}: {b.summary}')
-                item.setData(Qt.UserRole, b.id)
-                item.setFlags((item.flags() | Qt.ItemIsUserCheckable) & ~Qt.ItemIsDropEnabled)
-                item.setCheckState(Qt.Checked if bid in chosen else Qt.Unchecked)
-                self.blocks.addItem(item)
+            self.offer_blocks(self.cfg.theme)
+            self.fill_blocks(self.cfg.home)
         self.loading = self.dirty = False
         self.status.setText('')
 
@@ -170,7 +199,7 @@ class SettingsPanel(QWidget):
             self.load()
 
     def default_home(self) -> list[str]:
-        return [b for b in default_home(self.host, self.host.plugins()) if b in self.offered]
+        return [b for b in default_home(self.host, self.host.plugins(), self.blocks_theme) if b in self.offered]
 
     def mark(self, *_) -> None:
         if not self.loading:
@@ -205,6 +234,7 @@ class SettingsPanel(QWidget):
         ):
             return False
         cfg = SiteConfig.load(path)
+        was = cfg.theme
         for s in settings.ALL:
             w = self.inputs[s.key]
             value = w.isChecked() if isinstance(w, QCheckBox) else w.currentText() if isinstance(w, QComboBox) else w.text()
@@ -219,16 +249,33 @@ class SettingsPanel(QWidget):
             name, url = ((self.menu.item(r, c).text().strip() if self.menu.item(r, c) else '') for c in range(2))
             if name:
                 cfg.menu.append(MenuItem(name, url or '/'))
-        if self.blocks is not None:
+        if self.blocks is not None and self.offered:
             rows = [self.blocks.item(i) for i in range(self.blocks.count())]
             chosen = [i.data(Qt.UserRole) for i in rows if i.checkState() == Qt.Checked]
             cfg.home = [] if chosen == self.default_home() else chosen
+        elif cfg.theme != was:
+            cfg.home = []
         cfg.save()
+        if cfg.theme != was and confirm(
+            self,
+            'A new theme',
+            f'Add the {cfg.theme} theme\'s sample pages and settings that this site doesn\'t have yet?\n\n'
+            'Its front page, sections and settings are filled in where the site has nothing; pages and settings it already has are left as they are.',
+            'Add them',
+        ):
+            from ..starter import adopt
+
+            added = adopt(self.host, cfg.theme)
+            self.status.setText(f'Saved; added {len(added)} thing(s) from the theme')
+        self.window.try_theme(None)
         self.load()
-        self.status.setText('Saved')
+        if not self.status.text().startswith('Saved;'):
+            self.status.setText('Saved')
         return True
 
     def leave(self) -> bool:
         if self.dirty and confirm(self, 'Unsaved changes', 'Leave without saving your changes?', 'Leave'):
             self.load()
+        if not self.dirty:
+            self.window.try_theme(None)
         return not self.dirty

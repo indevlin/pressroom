@@ -264,13 +264,18 @@ class Shell(QMainWindow):
         """Reads the site again, when its menu of panels may have changed."""
         self.open_host(self.host, panel)
 
-    def preview(self, path: str = '') -> None:
+    def preview(self, path: str = '', theme: Optional[str] = None) -> None:
+        """Opens the preview; with theme, the site as that theme would show it, without saving anything."""
         url = lambda s: s.url.rstrip('/') + '/' + path.lstrip('/')  # noqa: E731
         if self.server is not None:
+            if theme is not None and theme != self.server.theme:
+                self.statusBar().showMessage(f'Trying {theme}…')
+                threads.start(self, lambda job: self.server.try_theme(theme), on_done=lambda _r: self.statusBar().showMessage(f'The preview shows the {theme} theme; save to keep it', 6000))
             QDesktopServices.openUrl(QUrl(url(self.server)))
             return
         self.statusBar().showMessage('Starting the preview…')
         server = Preview(self.host)
+        server.theme = theme
 
         def ready(result) -> None:
             self.statusBar().clearMessage()
@@ -283,6 +288,12 @@ class Shell(QMainWindow):
             QDesktopServices.openUrl(QUrl(url(server)))
 
         threads.start(self, lambda job: server.start(), on_done=ready)
+
+    def try_theme(self, theme: Optional[str]) -> None:
+        """Puts a running preview on another theme, or back on the site's own with None."""
+        if self.server is not None and self.server.theme != theme:
+            server = self.server
+            threads.start(self, lambda job: server.try_theme(theme))
 
     def stop_preview(self) -> None:
         if self.server is not None:

@@ -18,7 +18,9 @@
   {% for css in site.css %}<link rel="stylesheet" href="{{ css|rel_url }}">
   {% endfor %}
   {% if site.file_exists('res/site.css') %}<link rel="stylesheet" href="{{ '/res/site.css'|rel_url }}">{% endif %}
-  {% if site.file_exists('images/favicon.png') %}<link rel="icon" type="image/png" href="{{ '/images/favicon.png'|rel_url }}">{% endif %}
+  {%- set mark = namespace(src='') %}{% for ext in ('svg', 'png', 'webp') %}{% if not mark.src and site.file_exists('logo/mark.' ~ ext) %}{% set mark.src = '/logo/mark.' ~ ext %}{% endif %}{% endfor %}
+  {% if site.file_exists('images/favicon.png') %}<link rel="icon" type="image/png" href="{{ '/images/favicon.png'|rel_url }}">
+  {% elif mark.src %}<link rel="icon" href="{{ mark.src|rel_url }}"{% if mark.src.endswith('.svg') %} type="image/svg+xml"{% endif %}>{% endif %}
   {% if site.file_exists('images/apple-touch-icon.png') %}<link rel="apple-touch-icon" href="{{ '/images/apple-touch-icon.png'|rel_url }}">{% endif %}
   <link rel="alternate" type="application/rss+xml" href="{{ '/comic/index.xml'|rel_url }}" title="{{ site.title }}">
   <meta property="og:site_name" content="{{ site.title }}">

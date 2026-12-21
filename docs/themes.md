@@ -245,7 +245,7 @@ episodes, and feeds that carry the panels.
 - **Panels**: `panels` in front matter, images, films or links to videos elsewhere, top to
   bottom. Each has `src`, `alt`, and optionally `title`, and for video `poster`
   and `captions` (WebVTT). A YouTube video plays in the page, with the picture
-  YouTube has for it; `poster` is for lists. A site with a `csp` needs `frame-src https://www.youtube-nocookie.com` in it.
+  YouTube has for it; `poster` is for lists. A site with a hand-written `csp` needs `frame-src https://www.youtube-nocookie.com` in it; `csp = "auto"` adds it.
 - **Facts beside the episode**: `[params] facts`, a list of `{ key, label }`.
   Any front matter key works. One that's also a taxonomy links to its pages.
 - **Transcript**: `transcript` in front matter, Markdown.

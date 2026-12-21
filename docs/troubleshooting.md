@@ -19,10 +19,14 @@ For anything not here, run the same thing again with `--debug` and send the log 
 - **`it needs paramiko`** or **`needs textual`** or **`needs PySide6`**: that part
   wasn't installed. A download has them all; from the source, [build.sh --deps](building.md)
   installs them.
-- **A video has an empty player**: the site's `csp` blocks it, or on Twitch the
-  page isn't at the address in `base_url`. `pressroom check` finds the first.
+- **A video has an empty player, or a poster doesn't show**: the site's `csp`
+  blocks it, or on Twitch the page isn't at the address in `base_url`.
+  `pressroom check` finds the first. If `site.toml` already allows it, the server
+  is still sending the old policy: `pressroom server apply`.
 - **The site can't be built**: the message names the file. Front matter is YAML, so a
   title with a colon in it needs quotes.
+- **`## A heading` shows as text**: it's straight after an HTML tag such as
+  `<section>`. Leave a blank line after the tag, and before the closing one.
 
 ```sh
 pressroom doctor

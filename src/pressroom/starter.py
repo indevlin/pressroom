@@ -26,6 +26,76 @@ def _copy_starter(source: Path, site: Path, title: str) -> None:
             shutil.copy2(f, target)
 
 
+def _fill(into: dict, defaults: dict) -> list[str]:
+    """Keys of defaults that into lacks, added in place, nested tables included."""
+    added = []
+    for k, v in defaults.items():
+        if k not in into:
+            into[k] = v
+            added.append(k)
+        elif isinstance(v, dict) and isinstance(into[k], dict):
+            added += [f'{k}.{x}' for x in _fill(into[k], v)]
+    return added
+
+
+def trial(cfg: SiteConfig, theme: str, site: Path) -> SiteConfig:
+    """cfg as it would be with another theme, its starter settings filling what cfg lacks. Nothing is written."""
+    info = theme_info(theme_dir(theme, site)).get('starter', {})
+    cfg.theme, cfg.home = theme, []
+    _fill(cfg.params, info.get('params', {}))
+    _fill(cfg.taxonomies, info.get('taxonomies', {}))
+    _fill(cfg.sections, info.get('sections', {}))
+    cfg.tagline = cfg.tagline or info.get('tagline', '')
+    return cfg
+
+
+def adopt(project: Project, theme: str) -> list[str]:
+    """Switches a site to a theme, and adds the theme's sample settings and pages that the site doesn't have.
+
+    Nothing the site has is changed: settings, pages and pictures it already holds stay as they are.
+    Returns what was added.
+    """
+    site = project.site_dir
+    cfg = SiteConfig.load(site / 'site.toml')
+    info = theme_info(theme_dir(theme, site)).get('starter', {})
+    done = []
+    if cfg.theme != theme:
+        cfg.theme = theme
+        cfg.home = []
+        done.append(f'theme: {theme}')
+    done += [f'setting: params.{k}' for k in _fill(cfg.params, info.get('params', {}))]
+    done += [f'setting: taxonomies.{k}' for k in _fill(cfg.taxonomies, info.get('taxonomies', {}))]
+    done += [f'setting: sections.{k}' for k in _fill(cfg.sections, info.get('sections', {}))]
+    if info.get('tagline') and not cfg.tagline:
+        cfg.tagline = info['tagline']
+        done.append('setting: tagline')
+    cfg.save()
+    source = theme_dir(theme, site) / 'starter'
+    for f in sorted(source.rglob('*')) if source.is_dir() else []:
+        if not f.is_file():
+            continue
+        rel = f.relative_to(source)
+        target = site / rel
+        if rel.as_posix() == 'content/_index.md' and target.is_file():
+            have, theirs = DocFile.read(target), DocFile.read(f)
+            added = [k for k in theirs.data if k not in have.data and k != 'title']
+            if added:
+                for k in added:
+                    have.data[k] = theirs.data[k]
+                have.write()
+                done.append(f'front page: {", ".join(added)}')
+            continue
+        if target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if f.suffix in ('.md', '.toml', '.txt'):
+            target.write_text(f.read_text(encoding='utf-8').replace('{title}', cfg.title), encoding='utf-8')
+        else:
+            target.write_bytes(f.read_bytes())
+        done.append(f'file: {rel.as_posix()}')
+    return done
+
+
 def create(root: Path, title: str, url: str = '/', theme: str = 'standard', timezone: str = '', plugins: list[str] = ()) -> Project:
     root = Path(root).expanduser().resolve()
     if Project.locate(root):

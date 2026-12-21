@@ -47,3 +47,58 @@ def test_text_on_the_accent_and_quiet_text_are_readable():
         assert contrast(made['on-accent'], accent) >= 4.5
         assert contrast(made['muted'], page) >= 4.5
     assert readable({'color1': '#fff', 'color2': '#000', 'accent': '#123456', 'muted': '#777'}, {}).keys() == {'on-accent'}
+
+
+def test_brand_logos_become_the_icon_and_header(tmp_path):
+    project = starter.create(tmp_path / 's', 'Logo site', 'https://example.com/', 'standard')
+    brand = project.brand_dir
+    (brand / 'logo').mkdir(parents=True, exist_ok=True)
+    (brand / 'logo' / 'mark.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>')
+    (brand / 'logo' / 'lockup.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 8"/>')
+    (brand / 'brand.toml').write_text('name = "Logo"\n[colors]\ncolor1 = "#ffffff"\ncolor2 = "#111111"\n[logo]\nmark = "mark.svg"\nlockup = "lockup.svg"\n')
+    cfg = project.site_dir / 'site.toml'
+    cfg.write_text(cfg.read_text().replace('robots = true', 'robots = true\nplugins = ["brand"]', 1))
+    project = type(project).open(project.root)
+    out = Builder(project, now=NOW).build().out
+    home = (out / 'index.html').read_text()
+    assert re.search(r'<link rel="icon" href="/logo/mark\.svg(\?v=\w+)?" type="image/svg\+xml">', home) and 'lockup' not in home
+    cfg.write_text(cfg.read_text().replace('theme = ', 'header_logo = true\ntheme = ', 1))
+    out = Builder(project, now=NOW).build().out
+    assert re.search(r'<img src="/logo/lockup\.svg(\?v=\w+)?" alt="Logo site">', (out / 'index.html').read_text())
+
+
+def test_every_page_title_sits_in_the_same_thin_band(tmp_path):
+    for theme in ('standard', 'blog', 'docs', 'portfolio', 'event', 'restaurant', 'landing'):
+        project = starter.create(tmp_path / theme, f'Example {theme}', 'https://example.com/', theme)
+        out = Builder(project, now=NOW).build().out
+        for page in out.rglob('index.html'):
+            html = page.read_text(encoding='utf-8')
+            if page.parent == out or 'http-equiv="refresh"' in html or '<h1 class="title">' not in html:
+                continue
+            band = html[html.find('<div class="article-meta">'):]
+            assert html.count('<div class="article-meta">') >= 1 and band.find('<h1 class="title">') < 80, (theme, page)
+            assert '<br/><br/>' not in band[:600], (theme, page)
+
+
+def test_a_theme_can_be_tried_and_then_adopted(tmp_path):
+    from pressroom.config import SiteConfig
+    from pressroom.docfile import DocFile
+    from pressroom.starter import adopt
+
+    project = starter.create(tmp_path / 's', 'Mine', 'https://example.com/', 'standard')
+    site = project.site_dir
+    cfg = SiteConfig.load(site / 'site.toml')
+    cfg.home = ['intro', 'news']
+    cfg.save()
+    (site / 'content' / 'about.md').write_text('---\ntitle: About me\n---\nMine.\n', encoding='utf-8')
+    tried = Builder(project, now=NOW, theme='event', out=tmp_path / 'try').build().out
+    assert 'class="event-hero' in (tried / 'index.html').read_text() or 'Get tickets' in (tried / 'index.html').read_text()
+    assert SiteConfig.load(site / 'site.toml').theme == 'standard'
+    added = adopt(project, 'landing')
+    cfg = SiteConfig.load(site / 'site.toml')
+    assert cfg.theme == 'landing' and cfg.home == [] and 'theme: landing' in added
+    front = DocFile.read(site / 'content' / '_index.md').data
+    assert front['title'] == 'Mine' and 'hero' in front and any(a.startswith('front page:') for a in added)
+    assert (site / 'content' / 'about.md').read_text().startswith('---\ntitle: About me')
+    assert 'class="lp-hero"' in (Builder(project, now=NOW).build().out / 'index.html').read_text()
+    assert adopt(project, 'landing') == []

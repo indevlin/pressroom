@@ -27,5 +27,6 @@ The poster is what lists and shared links show. YouTube is asked through
 Twitch plays only on the address in `base_url` and on `localhost`, so open the
 preview as `http://localhost:1313/` to see it.
 
-If the site sends a `csp`, the player's address has to be in it. `check` says
-which one is missing.
+If the site sends a `csp` written by hand, the player's address has to be in it,
+and for YouTube posters, `https://img.youtube.com https://i.ytimg.com` in
+`img-src`. `check` says which is missing. `csp = "auto"` works them out.

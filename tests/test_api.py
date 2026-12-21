@@ -45,7 +45,7 @@ def shop(tmp_path):
 
 def test_the_lists_a_host_shows(shop):
     assert [p.id for p in api.panels(shop)] == ['pages', 'news', 'labels', 'catalog', 'brand', 'glyphs', 'schedule', 'publish', 'settings']
-    assert {a.id for a in api.actions(shop)} >= {'preview', 'publish', 'cutaway'}
+    assert {a.id for a in api.actions(shop)} >= {'preview', 'publish'}
     assert len(api.book().pages()) > 12
     api.require(api.API)
     with pytest.raises(SystemExit, match='made for 1'):

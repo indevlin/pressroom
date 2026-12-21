@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import threading
-from pathlib import Path
 from typing import Callable, Optional
 
 from rich.markup import escape
@@ -15,7 +14,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen, Screen
 from textual.widgets import DataTable, Footer, Header, Input, Label, MarkdownViewer, OptionList, RichLog, Static, TabbedContent, TabPane
 
-from .. import NAME, api, cutaway, deploy, glyphs, settings
+from .. import NAME, api, deploy, glyphs, settings
 from ..build import BuildError
 from ..deploy import DeployError, Status, size
 from ..schedule import ScheduleError, human, stamp
@@ -182,7 +181,6 @@ class AdminApp(App):
         Binding('c', 'check', 'Check'),
         Binding('p', 'push', 'Push'),
         Binding('b', 'rollback', 'Roll back'),
-        Binding('i', 'cutaway', 'Cutaway'),
         Binding('g', 'glyphs', 'Icons'),
         Binding('t', 'settings', 'Settings'),
         Binding('o', 'open', 'Sites'),
@@ -504,27 +502,6 @@ class AdminApp(App):
                     self.ask_server()
 
         self.push_screen(Pick('Open a site', [(n, f'{n}   {f}') for n, f in sites]), chosen)
-
-    def action_cutaway(self) -> None:
-        def typed(path: Optional[str]) -> None:
-            if not path:
-                return
-
-            def go(log) -> None:
-                found = cutaway.read(Path(path))
-                importer = cutaway.Importer(self.ops)
-                for made in importer.cast(found):
-                    log(f'cast: {made.parent.name}')
-                listed = next((x.get('url', '') for x in found.project.get('channels') or [] if x.get('service') == 'youtube'), '')
-                for scene in found.scenes:
-                    b = importer.bring(scene, listed)
-                    log(f'{"new" if b.new else "updated"}: {scene.title}')
-                    for n in b.notes:
-                        log(f'    {n}')
-
-            self.stream('import from Cutaway', go)
-
-        self.push_screen(Ask('Import from Cutaway: a project or a scene', '', '~/films/strip'), typed)
 
     def action_check(self) -> None:
         def go(log) -> None:

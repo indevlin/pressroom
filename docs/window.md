@@ -77,7 +77,7 @@ for that run. The dark colours are the same in Cutaway, Pressroom and Proprietor
 | Ctrl+Shift+U | publish |
 | F1, Ctrl+Shift+H | help, search the help |
 
-**Website > Import from Cutaway…** brings in [films](cutaway.md).
+[Films](cutaway.md) come from Cutaway: its **Export to Pressroom site…** makes their pages here.
 
 ## Working beside other programs
 

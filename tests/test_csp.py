@@ -1,0 +1,104 @@
+"""What a site needs from other sites, and the server settings that send its policy."""
+
+from pathlib import Path
+
+from pressroom import csp, deploy
+from pressroom.admin import vhost
+from pressroom.admin.config import Config
+from pressroom.admin.ops import Ops
+
+HELPER = Path(deploy.__file__).resolve().parent / 'host' / 'pressroom-host'
+KUMO = (
+    "default-src 'self'; img-src 'self' *.youtube.com *.ytimg.com data:; style-src 'self'; "
+    "script-src 'self' cloudflareinsights.com static.cloudflareinsights.com; connect-src 'self' cloudflareinsights.com "
+    "static.cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'"
+)
+
+
+def test_sources_match_as_browsers_do():
+    p = csp.parse(KUMO)
+    assert csp.allows(p, 'img-src', 'https://img.youtube.com/vi_webp/x/maxresdefault.webp')
+    assert csp.allows(p, 'img-src', 'https://i.ytimg.com/vi/x/0.jpg')
+    assert not csp.allows(p, 'img-src', 'https://youtube.com/x.png')
+    assert csp.allows(p, 'script-src', 'https://static.cloudflareinsights.com/beacon.min.js')
+    assert csp.allows(p, 'frame-src', 'https://www.youtube-nocookie.com/embed/x')
+    assert not csp.allows(p, 'frame-src', 'https://player.twitch.tv/')
+    assert not csp.allows(csp.parse("default-src 'self'; img-src 'self' data:"), 'img-src', 'https://img.youtube.com')
+    assert csp.allows(csp.parse('img-src https:'), 'img-src', 'https://anything.example/x.png')
+    assert not csp.allows(csp.parse("frame-src 'none'"), 'frame-src', 'https://a.example')
+    assert csp.allows(csp.parse('default-src https://a.example'), 'frame-src', 'https://a.example/x')
+
+
+def test_auto_holds_what_the_site_uses():
+    n = csp.Needs()
+    n.add('frame-src', 'https://www.youtube-nocookie.com', 'a player')
+    for o in csp.YOUTUBE_IMAGES:
+        n.add('img-src', o, 'posters')
+    n.analytics('cloudflare')
+    policy = csp.auto(n)
+    assert csp.blocked(policy, n) == []
+    assert policy.startswith("default-src 'self'; img-src 'self' https://img.youtube.com https://i.ytimg.com data:")
+    assert "frame-ancestors 'none'" in policy and "connect-src 'self' https://static.cloudflareinsights.com" in policy
+    assert (
+        csp.auto(csp.Needs())
+        == "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+    )
+
+
+def site(make, tmp_path, extra=''):
+    (tmp_path / 'srv').mkdir(exist_ok=True)
+    (tmp_path / 'sites').mkdir(exist_ok=True)
+    deploy_toml = (
+        f'[deploy]\nssh = ["bash", "-c"]\nname = "t"\nroot = "{tmp_path}/srv"\nhelper = "{HELPER}"\n'
+        f'sites = "{tmp_path}/sites"\napache_test = "true"\napache_reload = "touch {tmp_path}/reloaded"\n{extra}'
+    )
+    project, _ = make(toml=deploy_toml)
+    return Ops('t', project, Config())
+
+
+def test_check_names_what_a_written_policy_blocks(make, tmp_path):
+    ops = site(make, tmp_path, """csp = "default-src 'self'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com"\n""")
+    page = ops.content / 'hello.md'
+    page.write_text(
+        '---\ntitle: Hello\nposter: https://img.youtube.com/vi/abc/0.jpg\n---\n{{< video "https://youtu.be/aBcDeFgHiJk" >}}\n', encoding='utf-8'
+    )
+    found = [p for p in ops.check() if 'csp blocks' in p]
+    assert any('https://img.youtube.com' in p and 'img-src' in p for p in found)
+    assert not any('youtube-nocookie' in p for p in found)
+
+
+def test_auto_and_apply_and_drift(make, tmp_path):
+    ops = site(make, tmp_path, 'csp = "auto"\nanalytics = "cloudflare"\n')
+    (ops.content / 'hello.md').write_text('---\ntitle: Hello\n---\n{{< video "https://youtu.be/aBcDeFgHiJk" >}}\n', encoding='utf-8')
+    policy = ops.policy()
+    assert 'https://www.youtube-nocookie.com' in policy and 'https://i.ytimg.com' in policy and 'cloudflareinsights' in policy
+    assert ops.server_drift() == f'the server has no {tmp_path}/sites/t.conf'
+    ops.apply_server()
+    assert (tmp_path / 'reloaded').exists() and policy in (tmp_path / 'sites' / 't.conf').read_text()
+    assert ops.server_drift() is None
+    (ops.content / 'more.md').write_text('---\ntitle: More\n---\n![x](https://pics.example.com/a.png)\n', encoding='utf-8')
+    assert 'not what site.toml asks for' in ops.server_drift()
+
+
+def test_apache_refusing_keeps_the_old_file(make, tmp_path):
+    ops = site(make, tmp_path)
+    conf = tmp_path / 'sites' / 't.conf'
+    conf.write_text('old\n')
+    srv = ops.server
+    srv.test_cmd = 'false'
+    try:
+        srv.apply_config('new\n')
+    except deploy.DeployError as exc:
+        assert 'keeps what it had' in str(exc)
+    else:
+        raise AssertionError('should have failed')
+    assert conf.read_text() == 'old\n'
+
+
+def test_cloudflare_gets_pressroom_s_own_include():
+    text = vhost.render('https://a.org/', {'tls': 'cloudflare'}, '/srv/pressroom', 'a', '')
+    assert f'Include {vhost.CLOUDFLARE_INCLUDE}' in text
+    assert 'Include /etc/x.conf' in vhost.render('https://a.org/', {'tls': 'cloudflare', 'proxy_include': '/etc/x.conf'}, '/srv/pressroom', 'a', '')
+    assert 'Include' not in vhost.render('https://a.org/', {'tls': 'letsencrypt'}, '/srv/pressroom', 'a', '')
+    conf = vhost.cloudflare_conf()
+    assert 'RemoteIPHeader CF-Connecting-IP' in conf and 'RemoteIPTrustedProxy 2606:4700::/32' in conf

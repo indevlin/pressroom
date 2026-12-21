@@ -1,0 +1,8 @@
+{#- The band at the top of a page: its title, and `sub` under it when set. -#}
+<div class="article-meta">
+  <h1 class="title">{{ (title or page.title)|markdownify }}</h1>
+  {%- if sub and sub|trim %}
+  <p class="meta-date">{{ sub }}</p>
+  {%- endif %}
+</div>
+<hr/>

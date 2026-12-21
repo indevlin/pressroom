@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <div class="container">
-  <div class="article-meta"><h1 class="title">{{ page.title|markdownify }}</h1></div>
-  <hr/>
+  {% include "partials/page_band.html" %}
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
   {% for p in page.regular_pages|by_date %}
   {% include "partials/post_row.html" %}

@@ -63,6 +63,7 @@ ALL = [
     Setting('language', 'Language', example='en-us'),
     Setting('theme', 'Theme', 'look', 'choice', choices=lambda host: available_themes(host.site_dir), check=_theme),
     Setting('robots', 'Let search engines list the site', 'look', 'flag'),
+    Setting('header_logo', "Show the brand's logo with name in the header", 'look', 'flag', hint='In place of the site name. The mark is always the browser icon'),
     Setting('footer', 'Footer', 'footer', hint='Markdown. {Year} becomes the current year'),
     Setting('notice', 'Small print', 'footer', hint='Shown under the footer'),
     Setting('credit', 'Say the site is built with Pressroom', 'footer', 'flag', hint='A small line at the end of the footer'),
@@ -72,6 +73,8 @@ ALL = [
     Setting('deploy.name', 'Folder name there', 'server', hint='Empty uses this site\'s folder name'),
     Setting('deploy.keep', 'Pushes to keep', 'server', 'number', hint='For going back; 5 when empty'),
     Setting('deploy.require_commit', 'Refuse to publish with uncommitted files', 'server', 'flag'),
+    Setting('deploy.csp', 'Content-Security-Policy', 'server', hint='auto works it out from the site. Empty sends none. Re-deploy server settings after changing it', example='auto'),
+    Setting('deploy.analytics', 'Analytics', 'server', 'choice', hint='Lets Cloudflare Web Analytics through the policy', choices=lambda host: ['', 'cloudflare']),
     Setting('cutaway.channel', 'Channel or playlist', 'cutaway', hint='A film with no address yet is looked up here by its title', example='https://www.youtube.com/playlist?list=…'),
     Setting('cutaway.target', 'Which version to show', 'cutaway', hint='A Cutaway target, when a scene has several', example='youtube'),
 ]

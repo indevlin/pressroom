@@ -287,8 +287,14 @@ def cmd_build(a, ops: Ops) -> int:
 
 
 def cmd_preview(a, ops: Ops) -> int:
-    url = ops.preview(a.port)
+    if a.theme:
+        from ..build import theme_dir
+
+        theme_dir(a.theme, ops.project.site_dir)
+    url = ops.preview(a.port, a.theme)
     print(f'{url}  shows drafts and scheduled pages too; Ctrl-C stops it')
+    if a.theme:
+        print(f'  with the {a.theme} theme, as a trial: {identity.COMMAND} theme {a.theme} keeps it')
     if not a.no_open:
         ops.browse(url)
     try:
@@ -300,6 +306,26 @@ def cmd_preview(a, ops: Ops) -> int:
 
 
 # ── the site's parts ───────────────────────────────────────────────────────────────────────
+
+
+def cmd_theme(a, ops: Ops) -> int:
+    from ..build import available_themes, theme_dir
+    from ..starter import adopt
+
+    if not a.name:
+        for name in available_themes(ops.project.site_dir):
+            print(('* ' if name == ops.site.theme else '  ') + name)
+        return 0
+    theme_dir(a.name, ops.project.site_dir)
+    if a.no_samples:
+        cfg = SiteConfig.load(ops.project.site_dir / 'site.toml')
+        cfg.theme, cfg.home = a.name, []
+        cfg.save()
+        ok(f'theme: {a.name}')
+        return 0
+    for line in adopt(ops.project, a.name) or [f'theme: {a.name}, nothing to add']:
+        ok(line)
+    return 0
 
 
 def cmd_settings(a, ops: Ops) -> int:
@@ -338,6 +364,17 @@ def cmd_glyphs(a, ops: Ops) -> int:
         if not problems:
             ok(f'{len(own.names())} glyphs')
         return 1 if problems else 0
+    if a.action == 'brand':
+        if len(a.names) != 2:
+            fail('glyphs brand needs a name and the file from the owner\'s brand kit')
+            return 2
+        try:
+            path = glyphs.add_brand(ops.project.site_dir, a.names[0], Path(a.names[1]).expanduser(), a.kit or '')
+        except glyphs.GlyphError as exc:
+            fail(f'{a.names[1]}: {exc}')
+            return 1
+        ok(f'{path}: use it as {{{{< glyph "{a.names[0]}" >}}}}')
+        return 0
     if not a.names:
         fail('glyphs add needs a name')
         return 2
@@ -444,7 +481,18 @@ def cmd_push(a, ops: Ops) -> int:
         return 1
     copies = ops.push(print)
     ok(f'{ops.site.base_url} is up to date' + (f'; {len(copies) - 1} scheduled change(s) will follow' if len(copies) > 1 else ''))
+    drift_warning(ops)
     return 0
+
+
+def drift_warning(ops: Ops) -> None:
+    try:
+        drift = ops.server_drift()
+    except (DeployError, ValueError) as exc:
+        warn(f'could not compare the server settings: {exc}')
+        return
+    if drift:
+        warn(f'{drift}: {identity.COMMAND} server apply re-deploys it (CSP, names, certificates)')
 
 
 def cmd_status(_a, ops: Ops) -> int:
@@ -479,7 +527,23 @@ def cmd_log(a, ops: Ops) -> int:
 
 def cmd_server(a, ops: Ops) -> int:
     if a.action == 'vhost':
-        print(vhost.render(ops.site.base_url, ops.site.deploy, ops.server.root, ops.server.name))
+        print(ops.server_config())
+        return 0
+    if a.action == 'apply':
+        import difflib
+
+        have = ops.server.current_config() or ''
+        want = ops.server_config()
+        diff = list(difflib.unified_diff(have.splitlines(), want.splitlines(), ops.server.config_file + ' (now)', 'site.toml', lineterm=''))
+        include = vhost.proxy_include(ops.site.deploy)
+        if not diff and include != vhost.CLOUDFLARE_INCLUDE:
+            ok(f'{ops.server.config_file} is already what site.toml asks for')
+            return 0
+        for line in diff:
+            print(c('32', line) if line.startswith('+') else c('31', line) if line.startswith('-') else line)
+        if not ask(f'Write this to {ops.server.host} and reload Apache?', a.yes):
+            return 1
+        ok(ops.apply_server(print))
         return 0
     if not ask(f'Install the scheduler on {ops.server.host}?', a.yes):
         return 1
@@ -507,6 +571,9 @@ def cmd_doctor(_a, ops: Ops) -> int:
         if not s.cron:
             fail(f'scheduler  not installed: {identity.COMMAND} server setup')
             good = False
+        drift = ops.server_drift()
+        (fail if drift else ok)(f'settings   {drift + ": " + identity.COMMAND + " server apply" if drift else "as site.toml asks"}')
+        good &= not drift
     except DeployError as exc:
         fail(f'server     {exc}')
         good = False
@@ -638,8 +705,9 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('key', nargs='?')
     p.add_argument('value', nargs='?')
     p = add('glyphs', cmd_glyphs, 'the icons pages can use; add draws one as a file')
-    p.add_argument('action', nargs='?', choices=['list', 'add', 'check'], default='list')
-    p.add_argument('names', nargs='*', help='list: parts of a name; add: names')
+    p.add_argument('action', nargs='?', choices=['list', 'add', 'check', 'brand'], default='list')
+    p.add_argument('names', nargs='*', help='list: parts of a name; add: names; brand: a name and the SVG from its owner\'s brand kit')
+    p.add_argument('--kit', metavar='URL', help="brand: the brand kit's address, noted beside the mark")
     p.add_argument('--colour', '--color', help='add: #rrggbb (default: the colour of the text around it)')
     p.add_argument('--size', type=int, help='add: pixels')
     p = add('catalog', cmd_catalog, 'the things you make, sell or publish')
@@ -655,6 +723,10 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p = add('preview', cmd_preview, 'serve a preview that rebuilds as you edit')
     p.add_argument('--port', type=int, default=1313)
     p.add_argument('--no-open', action='store_true')
+    p.add_argument('--theme', metavar='NAME', help='show the site with another theme, without changing it')
+    p = add('theme', cmd_theme, "switch the site's theme, and add its sample pages and settings the site lacks")
+    p.add_argument('name', nargs='?', help='a theme; without one, the themes there are')
+    p.add_argument('--no-samples', action='store_true', help='only switch; add nothing')
 
     p = add('push', cmd_push, 'publish, scheduled pages included')
     p.add_argument('--dry-run', action='store_true', help='build the copies without uploading')
@@ -664,8 +736,8 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('--yes', '-y', action='store_true')
     p = add('log', cmd_log, "the server's record of pushes and switches")
     p.add_argument('-n', type=int, default=40)
-    p = add('server', cmd_server, 'setup: install the scheduler; vhost: print the Apache configuration')
-    p.add_argument('action', choices=['setup', 'vhost'])
+    p = add('server', cmd_server, 'setup: install the scheduler; vhost: print the Apache configuration; apply: re-deploy it to the server')
+    p.add_argument('action', choices=['setup', 'vhost', 'apply'])
     p.add_argument('--yes', '-y', action='store_true')
     add('doctor', cmd_doctor, 'check the tools, the site and the server')
     add('tui', cmd_tui, 'the full-screen interface')

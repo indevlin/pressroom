@@ -44,6 +44,7 @@ class PublishPanel(QWidget):
                 button('Ask again', 'refresh', on_click=self.ask_server),
                 button('Roll back…', 'undo', on_click=self.roll_back),
                 button('Set up the scheduler…', 'settings', on_click=self.set_up),
+                button('Re-deploy server settings…', 'upload', tip='Write the Apache configuration again from site.toml (CSP, names, certificates) and reload', on_click=self.redeploy),
             )
         else:
             where = self.part(lay, 'Where it goes')
@@ -97,9 +98,19 @@ class PublishPanel(QWidget):
                 lines.append(f'Disk free: {size(s.free_kb * 1024)}')
             if not s.cron:
                 lines.append('The scheduler is not installed, so scheduled pages will not go live by themselves.')
+            if getattr(s, 'drift', None):
+                lines.append(f'Settings: {s.drift}. Re-deploy server settings writes them again.')
             self.server.setText('\n'.join(lines))
 
-        threads.start(self, lambda job: self.ops.status(), on_done=show)
+        def work(_job):
+            s = self.ops.status()
+            try:
+                s.drift = self.ops.server_drift()
+            except Exception as exc:  # shown, not fatal
+                s.drift = f'could not read its settings: {exc}'
+            return s
+
+        threads.start(self, work, on_done=show)
 
     def roll_back(self) -> None:
         if confirm(self, 'Roll back', 'Serve the site as it was before the last publish?', 'Roll back'):
@@ -109,6 +120,20 @@ class PublishPanel(QWidget):
     def set_up(self) -> None:
         if confirm(self, 'Set up the scheduler', f'Install the scheduler and its cron entry on {self.ops.server.host}?', 'Install'):
             self.window.job('Set up the scheduler', lambda say, ask: say(self.ops.server.setup()), lambda _: self.ask_server())
+
+
+    def redeploy(self) -> None:
+        import difflib
+
+        try:
+            have, want = self.ops.server.current_config() or '', self.ops.server_config()
+        except Exception as exc:  # shown to the user
+            confirm(self, 'Re-deploy server settings', f'The settings could not be worked out: {exc}', 'Close')
+            return
+        changed = sum(1 for line in difflib.unified_diff(have.splitlines(), want.splitlines(), lineterm='') if line[:1] in '+-' and line[:3] not in ('+++', '---'))
+        what = f'{changed} line(s) of {self.ops.server.config_file} change.' if changed else 'The configuration on the server is already this; it is written again anyway.'
+        if confirm(self, 'Re-deploy server settings', f'Write the Apache configuration from site.toml to {self.ops.server.host} and reload Apache?\n\n{what}\nIf Apache does not accept it, the server keeps what it had.', 'Re-deploy'):
+            self.window.job('Re-deploy server settings', lambda say, ask: say(self.ops.apply_server(say)), lambda _: self.ask_server())
 
 
 __all__ = ['PublishPanel']

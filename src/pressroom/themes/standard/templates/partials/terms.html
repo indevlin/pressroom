@@ -1,7 +1,7 @@
 {#- A page's terms in one taxonomy: "Tags: | a | b |". Expects `page`, `taxonomy`. -#}
 {% set terms = page.get_terms(taxonomy) %}
 {% if terms %}
-<div>
+<div class="meta-terms">
     {{ site.taxonomies[taxonomy].title }}:&nbsp;|&nbsp;{% for t in terms %}<a href="{{ t.url|rel_url }}">{{ t.term }}</a>&nbsp;|&nbsp;{% endfor %}
 </div>
 {% endif %}

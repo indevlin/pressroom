@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <div class="container wide">
-  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% include "partials/page_band.html" %}
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
   {% set kinds = site.taxonomies.get('disciplines') %}
   {% if kinds and kinds.pages %}

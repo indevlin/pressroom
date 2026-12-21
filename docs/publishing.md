@@ -65,25 +65,65 @@ keep = 5                           # pushes kept for rollback
 ```sh
 pressroom server setup             # /usr/local/sbin/pressroom-host and /etc/cron.d/pressroom
 pressroom push
-pressroom server vhost > strip.conf
-scp strip.conf root@server.example:/etc/apache2/sites-available/
-ssh root@server.example 'a2enmod ssl headers http2 && a2ensite strip && apache2ctl configtest && systemctl reload apache2'
+ssh root@server.example 'a2enmod ssl headers http2'
+pressroom server apply             # the Apache configuration, checked and loaded
 pressroom doctor
 ```
 
-Push before enabling the virtual host, so its document root exists. The
+Push before `server apply`, so the site's folder exists. The
 certificates must exist too. If `a2enmod` enabled something new, restart Apache
 once.
 
-`csp` and the names are part of the virtual host: after changing them, run
-`server vhost` again and replace the file on the server.
-
 Run `server setup` again after updating Pressroom; it replaces the script.
+
+### Changing the server's settings
+
+The Content-Security-Policy, the names, the certificates and the proxy are part of
+the virtual host, not of the pages, so a push doesn't change them. After changing
+them in `site.toml`:
+
+```sh
+pressroom server apply
+```
+
+It shows what changes in `/etc/apache2/sites-available/NAME.conf`, writes it, has
+Apache check it and reloads. If Apache doesn't accept it, the server keeps what it
+had. In the window it is **Publish > Re-deploy server settings…**. After each push,
+and in `pressroom doctor`, Pressroom says when the server's file is no longer what
+`site.toml` asks for.
+
+### Content-Security-Policy
+
+A policy tells browsers which other sites a page may load from. Set
+`csp = "auto"` and Pressroom works it out from the site: only its own files, plus
+the players of the videos it shows, YouTube's poster pictures when there are YouTube
+videos, pictures linked from other sites, and analytics:
+
+```toml
+[deploy]
+csp = "auto"
+analytics = "cloudflare"   # Cloudflare Web Analytics; leave it out for none
+```
+
+`pressroom server vhost` prints the policy it works out. Run `server apply` after
+adding a page that uses a new site, or when the push says the settings differ.
+
+A policy written out by hand is sent as it is; `check` names anything on the site
+that it blocks, and which directive to add it to. With no `csp`, no policy is sent.
+
+### Cloudflare
+
+With `tls = "cloudflare"`, each virtual host includes
+`/etc/apache2/pressroom-cloudflare.conf`, which `server apply` writes: Apache's
+`remoteip` module, told Cloudflare's addresses as Cloudflare publishes them, so logs and
+access rules see the visitor rather than Cloudflare. `proxy_include` names a file
+of your own instead.
 
 Other `[deploy]` keys: `ssh` (the command, as a list), `root`
 (`/srv/pressroom`), `proxy_include` (a file included in each virtual host, for
-a proxy's addresses), `csp` (Content-Security-Policy), `tls_cert` and
-`tls_key` (paths, with `{zone}`), `require_commit` (refuse to push with
+a proxy's addresses), `sites` (`/etc/apache2/sites-available`),
+`apache_test` and `apache_reload` (the commands `server apply` runs),
+`tls_cert` and `tls_key` (paths, with `{zone}`), `require_commit` (refuse to push with
 uncommitted files).
 
 On the server:

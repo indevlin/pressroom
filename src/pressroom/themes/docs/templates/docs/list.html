@@ -4,7 +4,7 @@
   <aside class="doc-side">{% include "partials/doc_nav.html" %}</aside>
   <article class="doc-body">
     {% include "partials/breadcrumbs.html" %}
-    <h1 class="title">{{ page.title|markdownify }}</h1>
+    {% include "partials/page_band.html" %}
     {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
     <ul class="doc-index">
     {% for p in page.pages %}

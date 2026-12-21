@@ -10,8 +10,9 @@ pressroom cutaway ~/films/strip --channel https://www.youtube.com/@example
 pressroom cutaway ~/films/strip/scenes/low-tide --url https://youtu.be/aBcDeFgHiJk
 ```
 
-Or **Website > Import from Cutaway…**, which lists the scenes first. Cutaway
-writes the files when it renders, and `cutaway export` writes them again.
+In Cutaway, **Export to Pressroom site…** does the same for the project or scene
+you have open: it asks which site, and runs this command there. Cutaway writes the
+files when it renders, and `cutaway export` writes them again.
 
 ## What each scene becomes
 

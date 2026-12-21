@@ -5,8 +5,7 @@
   <aside class="doc-side">{% include "partials/doc_nav.html" %}</aside>
   <article class="doc-body">
     {% include "partials/breadcrumbs.html" %}
-    <h1 class="title">{{ page.title|markdownify }}</h1>
-    {% if page.description %}<p class="doc-lead">{{ page.description }}</p>{% endif %}
+    {% set sub = page.description %}{% include "partials/page_band.html" %}
     {% if contents|length > 2 %}
     <nav class="doc-toc" aria-labelledby="on-this-page">
       <h2 id="on-this-page">On this page</h2>

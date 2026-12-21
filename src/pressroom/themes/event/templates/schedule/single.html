@@ -2,12 +2,8 @@
 {% block main %}
 <article class="container">
   {% include "partials/breadcrumbs.html" %}
-  <h1 class="title">{{ page.title|markdownify }}</h1>
-  <p class="session-meta big">
-    {% set day = (page.params.starts|string)[:10] %}{% include "partials/day_name.html" %},
-    {% set a = page.params.starts %}{% set b = page.params.ends %}{% include "partials/when.html" %}
-    {% if page.params.room %}· {{ page.params.room }}{% endif %}
-  </p>
+  {% set sub %}{% set day = (page.params.starts|string)[:10] %}{% include "partials/day_name.html" %}, {% set a = page.params.starts %}{% set b = page.params.ends %}{% include "partials/when.html" %}{% if page.params.room %} · {{ page.params.room }}{% endif %}{% endset %}
+  {% include "partials/page_band.html" %}
   <div class="article">{{ page.content|safe }}</div>
   {% if page.params.speakers %}
   <h2>Speaking</h2>

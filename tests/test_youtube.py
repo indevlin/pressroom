@@ -42,7 +42,7 @@ def test_an_episode_from_a_link(ops, tmp_path):
     feed = (out / 'comic' / 'index.xml').read_text()
     assert 'Watch the episode' in feed and 'youtu' not in feed
     problems = '\n'.join(ops.check())
-    assert 'csp blocks the YouTube player' in problems and 'has no picture' not in problems and 'no alt text' in problems
+    assert 'csp blocks https://www.youtube-nocookie.com' in problems and 'has no picture' not in problems and 'no alt text' in problems
 
 
 def test_adding_a_link_to_a_page(ops):

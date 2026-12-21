@@ -77,9 +77,8 @@ each domain.
 ```sh
 pressroom server setup                # installs the scheduler
 pressroom push                        # the first copy of the site
-pressroom server vhost > strip.conf   # the Apache configuration
-scp strip.conf root@server.example:/etc/apache2/sites-available/
-ssh root@server.example 'a2enmod ssl headers http2 && a2ensite strip && apache2ctl configtest && systemctl reload apache2'
+ssh root@server.example 'a2enmod ssl headers http2'
+pressroom server apply                # the Apache configuration, checked and loaded
 pressroom doctor
 ```
 
@@ -107,9 +106,9 @@ pressroom new comic 'Low tide' --media https://youtu.be/aBcDeFgHiJk --poster ~/a
 `new` numbers the episode, copies the files in beside it and opens the page in
 your editor. Write each picture's alt text there.
 
-A site whose `csp` is set needs `frame-src https://www.youtube-nocookie.com` in
-it for the video. `csp` is part of the Apache configuration, so after changing
-it, do the last four commands of step 4 again.
+With `csp = "auto"`, the policy makes room for the video by itself. The policy is
+part of the Apache configuration, so after a page uses a site it didn't before,
+run `pressroom server apply`; the push says when it's needed.
 
 ## 6. Schedule it
 

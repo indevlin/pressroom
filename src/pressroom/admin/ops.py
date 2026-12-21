@@ -11,13 +11,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .. import embeds, glyphs, schedule
+from .. import csp, embeds, glyphs, schedule
 from ..build import Builder
 from ..content import Page, load_content, urlize
 from ..deploy import Copy, Server, Status, push, server_for
 from ..docfile import DocFile, put_key
 from ..preview import Preview
 from . import types as types_mod
+from . import vhost
 from .config import Config
 
 VIDEO = ('.mp4', '.webm', '.mov')
@@ -276,11 +277,63 @@ class Ops:
                 raise OpError(f'[sections.{name}] {exc}') from exc
         return plan
 
+    # ── what the site takes from other sites ─────────────────────────────────────────────────
+
+    IMAGE_KEYS = ('poster', 'thumb', 'cover', 'image', 'photo', 'portrait')
+
+    def needs(self) -> csp.Needs:
+        """Players, pictures and scripts from other sites that the published pages use."""
+        n = csp.Needs()
+        pictures = re.compile(r'!\[[^\]]*\]\((https?://[^)\s]+)|<img\b[^>]*\bsrc=["\'](https?://[^"\']+)')
+        for item in self.items():
+            if item.state in ('draft',):
+                continue
+            values = [item.page.params]
+            while values:
+                v = values.pop()
+                if isinstance(v, dict):
+                    for key, inner in v.items():
+                        if isinstance(inner, (dict, list)):
+                            values.append(inner)
+                        elif isinstance(inner, str) and key in ('src', *self.IMAGE_KEYS):
+                            self._need(n, key, inner, item.slug)
+                elif isinstance(v, list):
+                    for inner in v:
+                        if isinstance(inner, (dict, list)):
+                            values.append(inner)
+                        elif isinstance(inner, str):
+                            self._need(n, 'src', inner, item.slug)
+            for link in re.findall(r'\{\{<\s*video\s+(?:src=)?["\']?([^"\'\s>]+)', item.page.body or ''):
+                self._need(n, 'src', link, item.slug)
+            for m in pictures.finditer(item.page.body or ''):
+                o = csp.origin(m.group(1) or m.group(2))
+                if o:
+                    n.add('img-src', o, f'a picture in {item.slug}')
+        if self.site.deploy.get('analytics'):
+            n.analytics(str(self.site.deploy['analytics']))
+        return n
+
+    def _need(self, n: csp.Needs, key: str, value: str, slug: str) -> None:
+        player = embeds.find(value, self.site.base_url)
+        if player:
+            n.add('frame-src', player.origin, f'the {player.name} player in {slug}')
+            if player.service == 'youtube':
+                for o in csp.YOUTUBE_IMAGES:
+                    n.add('img-src', o, 'YouTube posters')
+            return
+        o = csp.origin(value)
+        if o and (key in self.IMAGE_KEYS or re.search(r'\.(png|jpe?g|webp|gif|avif|svg)(\?|$)', value, re.I)):
+            n.add('img-src', o, f'the {key} of {slug}')
+
+    def policy(self) -> str:
+        """The Content-Security-Policy the server sends: [deploy] csp, worked out when it is "auto"."""
+        written = str(self.site.deploy.get('csp', '')).strip()
+        return csp.auto(self.needs()) if written.lower() == 'auto' else written
+
     # ── checks ─────────────────────────────────────────────────────────────────────────────
 
     def check(self) -> list[str]:
         problems: list[str] = []
-        framed: dict[str, str] = {}
         for item in self.items():
             ctype = self.type_of(item.page)
             for f in ctype.fields if ctype else []:
@@ -298,7 +351,6 @@ class Ops:
                             problems.append(f'{item.slug}: {src} has no alt text')
                         player = embeds.find(src, self.site.base_url)
                         if player:
-                            framed[player.origin] = player.name
                             if not (isinstance(m, dict) and m.get('poster')) and not item.page.params.get('thumb'):
                                 problems.append(f'{item.slug}: the {player.name} video has no poster, so lists and shared links have no picture')
                         elif str(src).startswith(('http://', 'https://')):
@@ -308,10 +360,10 @@ class Ops:
                 for name in set(re.findall(r'(?<![\w:/])/([\w./-]+\.(?:png|jpe?g|webp|gif|mp4|webm|avif|svg))', text)):
                     if (self.project.site_dir / 'static' / name).is_file():
                         problems.append(f'{item.slug}: /{name} is in static/, which is public before the page is')
-        csp = str(self.site.deploy.get('csp', ''))
-        for origin, name in framed.items() if csp else ():
-            if origin not in csp:
-                problems.append(f'site.toml [deploy] csp blocks the {name} player: add "frame-src {origin}"')
+        written = str(self.site.deploy.get('csp', '')).strip()
+        if written and written.lower() != 'auto':
+            for directive, origin, why in csp.blocked(written, self.needs()):
+                problems.append(f'site.toml [deploy] csp blocks {origin} ({why}): add it to {directive}, or set csp = "auto"')
         own = glyphs.for_site(self.project.site_dir)
         problems += [f'site/glyphs/{p}' for p in own.check()]
         known = set(own.names())
@@ -327,9 +379,11 @@ class Ops:
 
     # ── preview and push ───────────────────────────────────────────────────────────────────
 
-    def preview(self, port: int = 1313) -> str:
+    def preview(self, port: int = 1313, theme: Optional[str] = None) -> str:
         if self._preview is None:
-            self._preview = Preview(self.project, port=port).start()
+            p = Preview(self.project, port=port)
+            p.theme = theme
+            self._preview = p.start()
         if self._preview.last_error:
             raise OpError(f'could not build: {self._preview.last_error}')
         return self._preview.url
@@ -359,6 +413,29 @@ class Ops:
 
     def status(self) -> Status:
         return self.server.status()
+
+    def server_config(self) -> str:
+        """The Apache configuration site.toml asks for."""
+        srv = self.server
+        return vhost.render(self.site.base_url, self.site.deploy, srv.root, srv.name, self.policy())
+
+    def apply_server(self, log: Callable[[str], None] = lambda s: None) -> str:
+        """Re-deploys the server's settings: Pressroom's Cloudflare file where it is used, then the site's configuration."""
+        srv = self.server
+        include = vhost.proxy_include(self.site.deploy)
+        if include == vhost.CLOUDFLARE_INCLUDE:
+            srv.write_file(include, vhost.cloudflare_conf(vhost.cloudflare_ranges()), 'if command -v a2enmod >/dev/null; then a2enmod -q remoteip >/dev/null 2>&1 || true; fi')
+            log(f'wrote {include}')
+        return srv.apply_config(self.server_config())
+
+    def server_drift(self) -> Optional[str]:
+        """Why the server's configuration isn't what site.toml asks for; None when it is."""
+        have = self.server.current_config()
+        if have is None:
+            return f'the server has no {self.server.config_file}'
+        if have.strip() != self.server_config().strip():
+            return f'{self.server.config_file} on the server is not what site.toml asks for'
+        return None
 
     def push(self, log: Callable[[str], None]) -> list[Copy]:
         return push(self.project, log)

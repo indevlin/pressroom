@@ -1,8 +1,27 @@
 # pressroom CHANGELOG
 
-Last updated: 20261218
+Last updated: 20261221
 
 ---
+
+## Unreleased
+
+### Added
+- `[deploy] csp = "auto"` works out the Content-Security-Policy from what the pages use: YouTube players and posters, other sites' pictures, and `analytics = "cloudflare"`. `check` names each address a hand-written policy blocks and the directive it belongs in.
+- `pressroom server apply`, and **Re-deploy server settings…** in **Publish**, write the server's site configuration again from site.toml, show what changes, test it with Apache and reload; Apache refusing it keeps the old one. `push` says when the server's settings are older than site.toml's.
+- With `tls = "cloudflare"`, Pressroom writes its own Cloudflare file (`/etc/apache2/pressroom-cloudflare.conf`) so visitors' real addresses are logged; `proxy_include` is only needed for another file.
+- Trying a theme: **Try in preview** beside the theme in **Settings**, or `pressroom preview --theme NAME`, shows it without saving. Saving a new theme offers its sample pages and settings, and `pressroom theme NAME` does the same from a terminal (`--no-samples` only switches).
+- The brand's mark is the site's icon, and `header_logo = true` puts the logo with its name in the header. docs/brand.md lists where each is used.
+- 81 more glyphs in the same style: media, travel, weather, food, tools, devices, money, nature and more.
+- `pressroom glyphs brand NAME FILE --kit URL` takes a mark from its owner's brand kit, keeps only its shapes and notes where it came from. SOURCES.txt lists the kits for 21 social platforms.
+
+### Changed
+- Every theme's page title sits in the same thin band, the date and author under it.
+- Cutaway's import is gone from Pressroom's window and terminal screen: Cutaway's **Export to Pressroom site…** runs `pressroom cutaway` instead, which stays for scripts.
+
+### Fixed
+- Saving another theme in **Settings** cleared the old theme's front-page blocks, so the new one's front page shows.
+- Projects page on sites using raw `<section>` blocks: a heading straight after the tag needs a blank line, as docs/troubleshooting.md now says.
 
 ## Released in 20261218
 

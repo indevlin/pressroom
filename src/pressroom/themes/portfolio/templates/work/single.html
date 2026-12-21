@@ -3,8 +3,7 @@
 <article class="container wide project">
   {% include "partials/breadcrumbs.html" %}
   <header class="project-head">
-    <h1 class="title">{{ page.title|markdownify }}</h1>
-    {% if page.description %}<p class="project-lead">{{ page.description }}</p>{% endif %}
+    {% set sub = page.description %}{% include "partials/page_band.html" %}
   </header>
   {% if page.params.cover %}
   <figure class="project-cover"><img src="{{ page.asset(page.params.cover)|rel_url }}" alt="{{ page.params.cover_alt or '' }}"></figure>

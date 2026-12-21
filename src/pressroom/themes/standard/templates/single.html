@@ -4,9 +4,10 @@
   {% include "partials/breadcrumbs.html" %}
   <div class="article-meta">
     <h1 class="title">{{ page.title|markdownify }}</h1>
-    {% if page.date %}<p class="meta-date"><time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time></p>{% endif %}
-    {{ page.params.author or site.config.author }}
-    <br/><br/>
+    {%- set author = page.params.author or (site.config.author if page.date else '') %}
+    {%- if page.date or author %}
+    <p class="meta-date">{% if page.date %}<time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time>{% endif %}{% if page.date and author %} · {% endif %}{{ author }}</p>
+    {%- endif %}
     {% with taxonomy = "tags" %}{% include "partials/terms.html" %}{% endwith %}
   </div>
   <hr/>

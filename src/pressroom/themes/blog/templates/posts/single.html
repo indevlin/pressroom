@@ -4,12 +4,8 @@
 <article class="container post">
   {% include "partials/breadcrumbs.html" %}
   <header class="post-head">
-    <h1 class="title">{{ page.title|markdownify }}</h1>
-    <p class="post-byline">
-      {% if page.params.author or site.config.author %}By {{ page.params.author or site.config.author }} <span aria-hidden="true">·</span>{% endif %}
-      {% if page.date %}<time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time> <span aria-hidden="true">·</span>{% endif %}
-      {{ [1, (words / 220)|round(0, 'ceil')|int]|max }} min read
-    </p>
+    {% set sub %}{% if page.params.author or site.config.author %}By {{ page.params.author or site.config.author }} <span aria-hidden="true">·</span> {% endif %}{% if page.date %}<time datetime="{{ page.date|iso_date }}">{{ page.date|date_long }}</time> <span aria-hidden="true">·</span> {% endif %}{{ [1, (words / 220)|round(0, 'ceil')|int]|max }} min read{% endset %}
+    {% include "partials/page_band.html" %}
     {% if page.params.cover %}
     <figure class="post-cover">
       <img src="{{ page.asset(page.params.cover)|rel_url }}" alt="{{ page.params.cover_alt or '' }}">

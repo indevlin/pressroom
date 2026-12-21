@@ -49,6 +49,18 @@ pressroom brand check     # text that is hard to read on its background
 pressroom brand css       # writes brand.css again
 ```
 
+## Logos
+
+Two logos, chosen in the Brand panel or under `[logo]`:
+
+| | Where it shows |
+|---|---|
+| `mark`, the square mark | the browser tab's icon on every page of the site; on documents, when there is no other logo |
+| `lockup`, the mark with the name | the site's header, in place of its name, with **Show the brand's logo with name in the header** (`header_logo = true` in `site.toml`); quotes, invoices and receipts made by [Proprietor](https://github.com/indevlin/proprietor) |
+
+SVG is best for both; PNG works too. A site's own `static/images/favicon.png`
+or `static/images/banner.svg` comes first, where there is one.
+
 ## One brand, more than one application
 
 There's one `brand.toml`, and every application opens that file. Nothing is

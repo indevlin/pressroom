@@ -92,6 +92,65 @@ def draw(source: Path, brand: bool = False) -> str:
     return f'<svg xmlns="{SVG_NS}" viewBox="{box}"{FILLED if brand else STROKED}>{"".join(body)}</svg>'
 
 
+#: dropped from an owner's file: they set colour and looks, which the site sets itself
+LOOKS = {'fill', 'stroke', 'style', 'class', 'id', 'opacity', 'fill-opacity', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'color'}
+SKIPPED = {'title', 'desc', 'defs', 'metadata', 'style', 'namedview'}
+
+
+def tidy_brand(text: str) -> str:
+    """An owner's monochrome mark as a brand source: geometry only, in one <svg>. Raises GlyphError for what it can't keep."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise GlyphError(f'not well-formed: {exc}') from None
+    if local(root.tag) != 'svg':
+        raise GlyphError('the root element is not <svg>')
+    box = ' '.join(root.attrib.get('viewBox', '').split())
+    if not box:
+        w, h = (re.sub(r'(px|pt)$', '', root.attrib.get(k, '')) for k in ('width', 'height'))
+        if not (NUMBER.match(w or '') and NUMBER.match(h or '')):
+            raise GlyphError('it has no viewBox, and no width and height to make one from')
+        box = f'0 0 {w} {h}'
+    out: list[str] = []
+
+    def walk(parent: ET.Element) -> None:
+        for el in parent:
+            tag = local(el.tag)
+            if tag in SKIPPED or el.tag.startswith('{') and 'svg' not in el.tag:
+                continue
+            if 'transform' in el.attrib:
+                raise GlyphError(f'<{tag}> has a transform: apply it in a drawing program first (Inkscape: Path > Object to Path, then save as plain SVG)')
+            if tag in ('g', 'a', 'switch'):
+                walk(el)
+                continue
+            if tag not in SHAPES:
+                raise GlyphError(f'<{tag}> is not a plain shape; convert it to a path first')
+            keep = {k: v for k, v in el.attrib.items() if k in SHAPES[tag] or k in ('fill-rule', 'clip-rule')}
+            out.append(f'<{tag}' + ''.join(f' {k}="{escape(keep[k])}"' for k in sorted(keep)) + '/>')
+
+    walk(root)
+    if not out:
+        raise GlyphError('no shapes')
+    return f'<svg xmlns="{SVG_NS}" viewBox="{box}">{"".join(out)}</svg>\n'
+
+
+def add_brand(site_dir: Path, name: str, source: Path, kit: str = '') -> Path:
+    """An owner's mark, from their brand kit, as the site's brand glyph NAME. kit: where it came from, noted beside it."""
+    import datetime as dt
+
+    if not NAME.match(name):
+        raise GlyphError('a name is lower-case words joined by hyphens')
+    folder = Path(site_dir) / 'glyphs' / 'brands'
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f'{name}.svg'
+    target.write_text(tidy_brand(Path(source).read_text(encoding='utf-8')), encoding='utf-8')
+    draw(target, True)
+    notes = folder / 'SOURCES.txt'
+    line = f'{name}\t{kit or source.name}\t{dt.date.today().isoformat()}\n'
+    notes.write_text((notes.read_text(encoding='utf-8') if notes.is_file() else 'mark\tfrom\tadded\n') + line, encoding='utf-8')
+    return target
+
+
 class Glyphs:
     """The built-in set, with a site's own over it."""
 

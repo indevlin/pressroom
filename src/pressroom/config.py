@@ -30,6 +30,8 @@ class SiteConfig:
     notice: str = ''
     #: A last line in the footer that names Pressroom.
     credit: bool = True
+    #: The brand's logo with name in the header, in place of the site's name.
+    header_logo: bool = False
     robots: bool = True
     analytics_id: str = ''
     #: Home page blocks, top to bottom. Empty: the theme's default for the
@@ -78,7 +80,7 @@ class SiteConfig:
             value = getattr(self, name)
             if value in ('', [], {}, None) and name not in ('title', 'base_url', 'theme'):
                 continue
-            if name == 'credit' and value or name == 'nested' and value == ['categories']:
+            if name == 'credit' and value or name == 'nested' and value == ['categories'] or name == 'header_logo' and not value:
                 continue
             out[name] = value
         if self.menu:
@@ -95,6 +97,7 @@ class SiteConfig:
             'footer',
             'notice',
             'credit',
+            'header_logo',
             'robots',
             'analytics_id',
             'timezone',

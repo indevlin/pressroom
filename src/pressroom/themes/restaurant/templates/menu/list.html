@@ -2,7 +2,7 @@
 {% block main %}
 {%- set place = site.params.place or {} -%}
 <div class="container">
-  <h1 class="title">{{ page.title|markdownify }}</h1>
+  {% include "partials/page_band.html" %}
   {% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
   {% set sections = page.regular_pages|by_weight %}
   {% if sections|length > 1 %}

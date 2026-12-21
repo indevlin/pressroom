@@ -57,6 +57,25 @@ def test_a_sites_own_glyph_is_drawn_and_checked(make):
             glyphs.place(project.site_dir, name, colour)
 
 
+def test_every_built_in_glyph_passes_its_own_check():
+    assert glyphs.Glyphs().check() == [] and len(glyphs.Glyphs().names()) > 180
+
+
+def test_a_brand_mark_is_tidied_from_its_owners_file(make, tmp_path):
+    project, _ = make('standard')
+    kit = tmp_path / 'kit.svg'
+    kit.write_text('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px"><title>T</title>'
+                   '<defs><style>.a{fill:red}</style></defs><g class="a"><path style="fill:red" fill-rule="evenodd" d="M2 2h20v20H2z"/></g></svg>')
+    path = glyphs.add_brand(project.site_dir, 'demo', kit, 'https://example.org/kit')
+    text = path.read_text()
+    assert 'viewBox="0 0 24 24"' in text and 'style' not in text and 'class' not in text and 'fill-rule="evenodd"' in text
+    assert 'https://example.org/kit' in (path.parent / 'SOURCES.txt').read_text()
+    assert 'fill="currentColor"' in glyphs.for_site(project.site_dir).svg('demo')
+    kit.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path transform="scale(2)" d="M0 0h1v1z"/></svg>')
+    with pytest.raises(glyphs.GlyphError, match='transform'):
+        glyphs.add_brand(project.site_dir, 'other', kit)
+
+
 def test_nothing_built_names_its_maker_with_the_credit_off(make):
     project, put = make('webcomic')
     put('content/_index.md', '---\ntitle: T\n---\n')

@@ -93,15 +93,9 @@ def panels(host) -> list[Panel]:
 
 
 def actions(host) -> list[Action]:
-    def bring(host, window) -> None:
-        from .gui.cutaway_dialog import bring as run
-
-        run(host, window)
-
     return [
         Action('preview', 'Preview in browser', 'eye', lambda host, window: window.preview(), 'Ctrl+Shift+P'),
         Action('publish', 'Publish…', 'upload', lambda host, window: window.publish(), 'Ctrl+Shift+U'),
-        Action('cutaway', 'Import from Cutaway…', 'video', bring),
     ]
 
 

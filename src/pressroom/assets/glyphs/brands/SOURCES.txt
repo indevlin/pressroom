@@ -5,11 +5,33 @@
 
 ## Wanted
 
-From the owners' kits:
+From the owners' kits. Take the one-colour version of the symbol, then:
+
+    pressroom glyphs brand NAME FILE.svg --kit URL
 
 | Mark | Kit |
 |------|-----|
+| bluesky | https://bsky.social/about/support/icons |
+| discord | https://discord.com/branding |
+| facebook | https://about.meta.com/brand/resources/ |
 | github | https://github.com/logos |
+| instagram | https://about.meta.com/brand/resources/ |
+| itch-io | https://itch.io/press-kit |
+| ko-fi | https://more.ko-fi.com/brand-assets |
 | linkedin | https://brand.linkedin.com/ |
+| mastodon | https://joinmastodon.org/branding |
+| patreon | https://www.patreon.com/brand |
+| pinterest | https://business.pinterest.com/brand-guidelines |
+| reddit | https://redditinc.com/brand |
+| snapchat | https://snap.com/en-US/brand-guidelines |
+| spotify | https://developer.spotify.com/documentation/design |
+| steam | https://partner.steamgames.com/doc/marketing/branding |
+| threads | https://about.meta.com/brand/resources/ |
+| tiktok | https://developers.tiktok.com/doc/getting-started-design-guidelines |
+| twitch | https://brand.twitch.com/ |
+| whatsapp | https://about.meta.com/brand/resources/ |
+| x | https://about.x.com/en/who-we-are/brand-toolkit |
+| youtube | https://www.youtube.com/howyoutubeworks/resources/brand-resources/ |
 
-Until they are added, a site prints the link's text in their place.
+Other platforms: look for "brand", "press" or "media kit" on the owner's own site.
+Until a mark is added, a site prints the link's text in its place.

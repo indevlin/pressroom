@@ -295,7 +295,9 @@ class Builder:
         local: bool = False,
         now: Optional[dt.datetime] = None,
         link_from: Optional[Path] = None,
+        theme: Optional[str] = None,
     ):
+        """theme: build with another theme than site.toml's, as a trial; nothing is written to the site."""
         self.ws = ws
         self.preview = preview
         self.local = local
@@ -309,6 +311,10 @@ class Builder:
             self.config.base_url = base_url if base_url.endswith('/') else base_url + '/'
         if local:
             self.config.base_url = '/'
+        if theme and theme != self.config.theme:
+            from .starter import trial
+
+            trial(self.config, theme, ws.site_dir)
         default = ws.build_dir / 'preview' if preview else ws.dist_dir / ('site-local' if local else 'site')
         self.out = Path(out) if out else default
         self.themes = theme_chain(self.config.theme, self.site_dir)

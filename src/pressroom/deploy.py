@@ -66,6 +66,9 @@ class Server:
         self.root = str(deploy.get('root', ROOT)).rstrip('/')
         self.keep = int(deploy.get('keep', 5))
         self.helper = str(deploy.get('helper', '/usr/local/sbin/pressroom-host'))
+        self.sites = str(deploy.get('sites', '/etc/apache2/sites-available')).rstrip('/')
+        self.test_cmd = str(deploy.get('apache_test', 'apache2ctl configtest'))
+        self.reload_cmd = str(deploy.get('apache_reload', 'systemctl reload apache2'))
         if not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', self.name):
             raise DeployError(f'[deploy] name {self.name!r} may hold lower-case letters, digits, dots and hyphens')
 
@@ -128,6 +131,42 @@ class Server:
     def local(self) -> bool:
         """True when the transport is a shell on this machine (tests)."""
         return os.path.basename(self.ssh[0]) != 'ssh'
+
+    @property
+    def config_file(self) -> str:
+        """The site's Apache configuration on the server."""
+        return f'{self.sites}/{self.name}.conf'
+
+    def current_config(self) -> Optional[str]:
+        """The configuration the server has now; None when it has none."""
+        out = self.shell(f'cat {shlex.quote(self.config_file)} 2>/dev/null || echo __none__')
+        return None if out == '__none__\n' else out
+
+    def write_file(self, path: str, text: str, then: str = '') -> None:
+        q = shlex.quote(path)
+        self.shell(f'cat > {q}.new && mv {q}.new {q}' + (f' && {then}' if then else ''), text.encode())
+
+    def apply_config(self, text: str) -> str:
+        """Writes the site's configuration, checks Apache accepts it, and reloads; puts the old one back if not."""
+        f = shlex.quote(self.config_file)
+        site = shlex.quote(self.name)
+        script = f"""set -e
+had=0
+if [ -f {f} ]; then cp -p {f} {f}.pressroom-old; had=1; fi
+cat > {f}.new
+mv {f}.new {f}
+command -v a2ensite >/dev/null && a2ensite -q {site} >/dev/null 2>&1 || true
+if ! out=$({self.test_cmd} 2>&1); then
+  if [ $had = 1 ]; then mv {f}.pressroom-old {f}; else rm -f {f}; command -v a2dissite >/dev/null && a2dissite -q {site} >/dev/null 2>&1 || true; fi
+  printf '%s\\n' "$out" >&2
+  echo 'Apache did not accept it, so the server keeps what it had' >&2
+  exit 1
+fi
+rm -f {f}.pressroom-old
+{self.reload_cmd}
+"""
+        self.shell(script, text.encode())
+        return f'wrote {self.config_file} on {self.host or "this machine"} and reloaded Apache'
 
     def setup(self) -> str:
         """Installs or updates the helper and its cron entry."""

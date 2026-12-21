@@ -58,6 +58,8 @@ class Preview:
         self._cond = threading.Condition()
         self.httpd: Optional[ThreadingHTTPServer] = None
         self.last_error: Optional[str] = None
+        #: a theme to try in place of the site's own; None for the site's
+        self.theme: Optional[str] = None
 
     @property
     def url(self) -> str:
@@ -80,7 +82,7 @@ class Preview:
         from .build import Builder
 
         try:
-            result = Builder(self.ws, preview=True, out=self.out).build()
+            result = Builder(self.ws, preview=True, out=self.out, theme=self.theme).build()
             self.last_error = None
             self.on_build(result, None)
         except Exception as exc:
@@ -89,6 +91,11 @@ class Preview:
         with self._cond:
             self.generation += 1
             self._cond.notify_all()
+
+    def try_theme(self, name: Optional[str]) -> None:
+        """Builds with another theme, or the site's own again with None, and reloads open pages."""
+        self.theme = name or None
+        self.rebuild()
 
     def _watch(self) -> None:
         before = _snapshot(self.watched())

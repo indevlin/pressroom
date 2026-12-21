@@ -16,6 +16,7 @@ It takes the size and colour of the words around it. In a template:
 pressroom glyphs                             # every name
 pressroom glyphs list arrow                  # names with a word in them
 pressroom glyphs add mail --colour '#2d5f8a' --size 48   # --color works too
+pressroom glyphs brand ko-fi kofi.svg --kit URL         # a mark from its owner's kit
 ```
 
 `add`, or **Put it in the site** in the Icons panel, draws one as a file:

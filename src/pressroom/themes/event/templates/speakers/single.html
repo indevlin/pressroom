@@ -2,9 +2,9 @@
 {% block main %}
 <article class="container speaker-page">
   {% include "partials/breadcrumbs.html" %}
+  {% set sub = page.params.role %}{% include "partials/page_band.html" %}
   <div class="speaker-head">
     {% if page.params.photo %}<img src="{{ page.asset(page.params.photo)|rel_url }}" alt="{{ page.params.photo_alt or '' }}">{% else %}<span class="speaker-initials" aria-hidden="true">{{ page.link_title.split()|map('first')|join('')|upper }}</span>{% endif %}
-    <div><h1 class="title">{{ page.title|markdownify }}</h1>{% if page.params.role %}<p class="speaker-role">{{ page.params.role }}</p>{% endif %}</div>
   </div>
   <div class="article">{{ page.content|safe }}</div>
   {% set sched = site.get_page('schedule') %}

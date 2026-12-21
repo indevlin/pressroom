@@ -50,6 +50,10 @@ class BrandPlugin(SitePlugin):
                     builder.warn(f'font file missing: brand/fonts/{f.file}')
             for lic in (brand.folder / 'fonts').glob('LICENSE*'):
                 builder.write(f'fonts/{lic.name}', lic.read_bytes())
+        for role in ('mark', 'lockup'):
+            src = brand.logo_path(role)
+            if src is not None and src.suffix.lower() in ('.svg', '.png', '.webp', '.jpg', '.jpeg'):
+                builder.write(f'logo/{role}{src.suffix.lower()}', src.read_bytes())
 
     def checks(self, ws) -> list[str]:
         brand = load(ws)

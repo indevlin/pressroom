@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
+import re
+from typing import Optional
 from urllib.parse import urlsplit
+
+CLOUDFLARE_INCLUDE = '/etc/apache2/pressroom-cloudflare.conf'
+#: www.cloudflare.com/ips, for when it can't be read
+CLOUDFLARE_RANGES = (
+    '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+    '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+    '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+    '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+)
 
 TLS = {
     'cloudflare': ('/etc/ssl/cloudflare/{zone}.pem', '/etc/ssl/cloudflare/{zone}.key'),
@@ -14,12 +25,47 @@ def zone(host: str) -> str:
     return '.'.join(host.split('.')[-2:])
 
 
-def render(base_url: str, deploy: dict, root: str, name: str) -> str:
+def proxy_include(deploy: dict) -> str:
+    """The file each virtual host includes for its proxy: [deploy] proxy_include, or Pressroom's own for Cloudflare."""
+    if deploy.get('proxy_include'):
+        return str(deploy['proxy_include'])
+    return CLOUDFLARE_INCLUDE if str(deploy.get('tls', '')) == 'cloudflare' else ''
+
+
+def cloudflare_ranges(timeout: float = 10) -> tuple[str, ...]:
+    """Cloudflare's addresses, as it publishes them now; the copy above when that can't be read."""
+    import urllib.request
+
+    found: list[str] = []
+    try:
+        for part in ('ips-v4', 'ips-v6'):
+            with urllib.request.urlopen(f'https://www.cloudflare.com/{part}', timeout=timeout) as r:
+                found += [x.strip() for x in r.read().decode().split() if x.strip()]
+    except (OSError, ValueError):
+        return CLOUDFLARE_RANGES
+    ok = [x for x in found if re.fullmatch(r'[0-9a-fA-F:.]+/\d{1,3}', x)]
+    return tuple(ok) if len(ok) >= 10 else CLOUDFLARE_RANGES
+
+
+def cloudflare_conf(ranges: tuple[str, ...] = CLOUDFLARE_RANGES) -> str:
+    """Logs and access rules see the visitor's address rather than Cloudflare's."""
+    return (
+        '# Cloudflare in front of these sites, written by: pressroom server apply\n'
+        '<IfModule remoteip_module>\n'
+        '    RemoteIPHeader CF-Connecting-IP\n'
+        + ''.join(f'    RemoteIPTrustedProxy {r}\n' for r in ranges)
+        + '</IfModule>\n'
+    )
+
+
+def render(base_url: str, deploy: dict, root: str, name: str, policy: Optional[str] = None) -> str:
+    """policy: the Content-Security-Policy to send; [deploy] csp as written when not given."""
     main = urlsplit(base_url).hostname or ''
     others = [str(x) for x in deploy.get('redirects', [])]
     tls = str(deploy.get('tls', 'letsencrypt'))
     cert, key = TLS.get(tls, (deploy.get('tls_cert', ''), deploy.get('tls_key', '')))
-    proxy = f'    Include {deploy["proxy_include"]}\n' if deploy.get('proxy_include') else ''
+    include = proxy_include(deploy)
+    proxy = f'    Include {include}\n' if include else ''
     logs = f'    ErrorLog ${{APACHE_LOG_DIR}}/{name}-error.log\n    CustomLog ${{APACHE_LOG_DIR}}/{name}-access.log {name}_noip\n'
 
     def ssl(host: str) -> str:
@@ -56,7 +102,10 @@ def render(base_url: str, deploy: dict, root: str, name: str) -> str:
             + logs
             + '</VirtualHost>\n'
         )
-    csp = f'    Header always set Content-Security-Policy "{deploy["csp"]}"\n' if deploy.get('csp') else ''
+    policy = str(deploy.get('csp', '')) if policy is None else policy
+    if policy.strip().lower() == 'auto':
+        raise ValueError('csp = "auto" has to be worked out from the site first')
+    csp = f'    Header always set Content-Security-Policy "{policy}"\n' if policy else ''
     live = f'{root}/{name}/live'
     out.append(f"""<VirtualHost *:443>
     ServerName {main}
