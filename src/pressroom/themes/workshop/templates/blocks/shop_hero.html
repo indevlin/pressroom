@@ -1,0 +1,11 @@
+{%- set shop = site.params.shop or {} -%}
+<section class="shop-hero">
+  {% if shop.image %}<img class="shop-hero-img" src="{{ shop.image|rel_url }}" alt="{{ shop.image_alt or '' }}">{% endif %}
+  <div class="shop-hero-text">
+    {% if site.config.tagline %}<p class="shop-tagline">{{ site.config.tagline }}</p>{% endif %}
+    <p class="shop-actions">
+      <a class="btn btn-primary" href="{{ '/work/'|rel_url }}">See the work</a>
+      {% if shop.commission %}<a class="btn" href="#commissions">Commissions</a>{% endif %}
+    </p>
+  </div>
+</section>

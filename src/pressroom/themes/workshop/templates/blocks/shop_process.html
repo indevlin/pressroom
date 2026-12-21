@@ -1,0 +1,9 @@
+{%- set steps = (site.params.shop or {}).process or [] -%}
+{% if steps %}
+<section class="shop-block">
+  <h2>How it's made</h2>
+  <ol class="process">{% for s in steps %}
+    <li><h3>{{ s.title }}</h3>{% if s.text %}<p>{{ s.text }}</p>{% endif %}</li>{% endfor %}
+  </ol>
+</section>
+{% endif %}

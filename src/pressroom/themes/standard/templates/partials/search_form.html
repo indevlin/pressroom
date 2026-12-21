@@ -1,0 +1,9 @@
+<form class="search-form" id="search-form" role="search">
+  <label for="search-q">Words to find</label>
+  <input id="search-q" type="search" name="q" autocomplete="off" autofocus>
+</form>
+<p class="search-count" id="search-count" aria-live="polite"></p>
+<ol class="search-results" id="search-results"></ol>
+<noscript><p>Searching needs JavaScript.</p></noscript>
+<script src="{{ '/res/search-index.js'|rel_url }}" defer></script>
+<script src="{{ '/res/search.js'|rel_url }}" defer></script>

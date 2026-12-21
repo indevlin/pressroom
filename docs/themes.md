@@ -66,6 +66,7 @@ built on `standard`, so its blocks, catalog, brand and settings all work too.
 | `event` | A conference, festival or meetup |
 | `landing` | One product or service on one page |
 | `restaurant` | A restaurant, café or bar |
+| `workshop` | A maker or small shop: pieces, prices, commissions |
 | `webcomic` | A comic, episode by episode |
 
 ## Accessible and responsive
@@ -232,6 +233,49 @@ dishes:
 `/menu/` shows every section with links to each and a key to the marks. The
 front page has the first dishes of each section, opening hours, and where to
 find you; the phone number can be tapped to call.
+
+## workshop
+
+![The workshop theme on a desktop and a phone](images/theme-workshop.png)
+
+For a maker or a small shop. The pieces are in `content/work/`, each in its own
+folder with its photos:
+
+```yaml
+title: Walnut bowl
+description: A turned bowl, wide and shallow.
+photos:
+  - { src: photo.webp, alt: "The bowl from above" }
+price: 120
+status: Available        # Available, Made to order or Sold
+materials: [Black walnut, Oil finish]
+size: 30 cm across
+featured: true           # first on the front page
+```
+
+`/work/` shows them in a grid, sold ones last. A piece's page has its photos,
+price, materials and size, and a button that writes to `email` about it. The
+front page has a picture, three pieces (featured first), how the work is made,
+and commissions, all from site.toml:
+
+```toml
+[params.shop]
+image = "/images/workshop.webp"
+image_alt = "What the picture shows"
+email = "hello@example.com"
+currency = "$"
+process = [
+  { title = "Choosing the wood", text = "…" },
+  { title = "Shaping by hand", text = "…" },
+]
+[params.shop.commission]
+text = "What to ask for, and what happens next."
+label = "Ask about a commission"
+url = ""                 # else an email to `email`
+```
+
+With the catalog on, the front page shows the catalog's featured items instead
+of `work/`'s.
 
 ## webcomic
 

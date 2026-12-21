@@ -28,7 +28,7 @@ In the order they're used: [a comic, start to finish](workflow.md).
 | `cutaway PATH [--url URL] [--channel URL] [--film] [--refresh]` | makes or updates pages from [Cutaway](cutaway.md) |
 | `settings [KEY [VALUE]]` | shows or changes [settings](#site-settings) |
 | `glyphs [list WORDS \| add NAME… \| check]` | the [icons](glyphs.md) |
-| `glyphs brands [NAME…] [--force]` | puts the social and other platforms' marks in the site; `glyphs brand NAME FILE --kit URL` adds one from its owner's kit ([Brand marks](brand-marks.md)) |
+| `glyphs brand NAME FILE [--kit URL]` | adds a platform's mark from its owner's kit ([Brand marks](brand-marks.md)) |
 | `catalog [list \| migrate]` | the [catalog](catalog.md) |
 | `brand [show \| check \| css]` | the [brand](brand.md) |
 | `check` | missing fields, files and alt text; build warnings |

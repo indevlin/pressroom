@@ -13,12 +13,17 @@ Last updated: 20261221
 - Trying a theme: **Try in preview** beside the theme in **Settings**, or `pressroom preview --theme NAME`, shows it without saving. Saving a new theme offers its sample pages and settings, and `pressroom theme NAME` does the same from a terminal (`--no-samples` only switches).
 - The brand's mark is the site's icon, and `header_logo = true` puts the logo with its name in the header. docs/brand.md lists where each is used.
 - 81 more glyphs in the same style: media, travel, weather, food, tools, devices, money, nature and more.
-- `pressroom glyphs brands` puts the marks of 83 social, creator, shop and gaming platforms in a site, from Simple Icons, each noted with its owner's guidelines. `pressroom glyphs brand NAME FILE --kit URL` adds one from its owner's kit, for the few Simple Icons doesn't have.
+- The marks of 82 social, creator, shop and gaming platforms come with Pressroom, from Simple Icons, each listed with its owner's guidelines; THIRD-PARTY-NOTICES.md credits them. `pressroom glyphs brand NAME FILE --kit URL` adds one from its owner's kit, for the few Simple Icons doesn't have.
 - The `business` shortcode shows each social link's mark beside it.
 - A page's picture, for lists and shared links, is worked out once: its thumbnail, else the first video's poster, else the picture YouTube or Vimeo shows for the video, linked so a change there comes through at the next build. Blog and portfolio cards and every theme's shared-link picture use it.
 - **Thumbnail** in the page form, for pages with pictures or videos; blank follows the poster.
+- `workshop` theme, for a maker or small shop: pieces with photos, prices and whether each is available, made to order or sold; how the work is made; commissions. With the catalog on, its featured items lead the front page.
+- `search = true` builds a search page at `/search/` over every page's words and transcripts. It runs in the visitor's browser, from disk too, and sends nothing anywhere.
+- Tests run on Linux, Windows and macOS on every push to dev and main.
 
 ### Changed
+- The front page's Recent Articles lists pages inside a section, not the site's own pages at the top such as About and Contact.
+- Recent News leaves out "Full Story" when the summary already holds the whole post.
 - `thumb` is no longer copied from the poster, and Cutaway's import gives YouTube and Vimeo videos no poster of their own, so both follow the video site's picture. `check` asks for a poster only for Twitch, TikTok and Instagram videos.
 - Every theme's page title sits in the same thin band, the date and author under it.
 - Cutaway's import is gone from Pressroom's window and terminal screen: Cutaway's **Export to Pressroom site…** runs `pressroom cutaway` instead, which stays for scripts.

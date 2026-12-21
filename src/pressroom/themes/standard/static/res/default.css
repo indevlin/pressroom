@@ -902,3 +902,13 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* search */
+.search-form { display: flex; flex-direction: column; gap: 0.35rem; margin: 1rem 0; }
+.search-form input { font: inherit; padding: 0.5rem 0.75rem; border: 1px solid var(--color3); border-radius: 8px; max-width: 32rem; }
+.search-count { color: var(--muted); }
+.search-results { padding-left: 1.25rem; }
+.search-results li { margin: 0 0 1rem; }
+.search-results a { font-weight: 600; }
+.search-meta { display: block; color: var(--muted); font-size: 0.9em; }
+.search-results p { margin: 0.2rem 0 0; overflow-wrap: anywhere; }

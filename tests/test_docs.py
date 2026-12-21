@@ -2,6 +2,7 @@
 
 import re
 import shlex
+import sys
 import tomllib
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from pressroom.project import Project
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = [ROOT / 'README.md', *sorted((ROOT / 'docs').glob('*.md'))]
 WORKFLOW = (ROOT / 'docs' / 'workflow.md').read_text(encoding='utf-8')
+posix = pytest.mark.skipif(sys.platform == 'win32', reason='the server side runs in bash')
 HELPER = Path(deploy.__file__).resolve().parent / 'host' / 'pressroom-host'
 
 
@@ -48,6 +50,7 @@ def test_every_link_leads_somewhere(page):
         assert (page.parent / link).exists(), link
 
 
+@posix
 def test_the_walkthrough(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('HOME', str(tmp_path))
     (tmp_path / 'art').mkdir()
@@ -62,7 +65,7 @@ def test_the_walkthrough(tmp_path, monkeypatch, capsys):
     was = '[sections.comic.cadence]\ndays = ["mon", "thu"]\ntime = "09:00"\n'
     assert was in toml.read_text()
     text = toml.read_text().replace(was, section)
-    local = server.replace('host = "root@server.example"', f'ssh = ["bash", "-c"]\nroot = "{tmp_path}/srv"\nhelper = "{HELPER}"')
+    local = server.replace('host = "root@server.example"', f'ssh = ["bash", "-c"]\nroot = "{tmp_path.as_posix()}/srv"\nhelper = "{HELPER.as_posix()}"')
     toml.write_text(f'{text}\n{kinds}\n{local}')
     data = tomllib.loads(toml.read_text())
     assert data['sections']['comic']['cadence'] == tomllib.loads(section)['sections']['comic']['cadence'] and data['deploy']['tls'] == 'letsencrypt'
@@ -81,7 +84,7 @@ def test_the_walkthrough(tmp_path, monkeypatch, capsys):
     assert (live / 'cast' / 'hana' / 'index.html').is_file() and not (live / 'comic' / '0002-low-tide').exists()
     assert 'Low tide' not in (live / 'index.html').read_text()
     capsys.readouterr()
-    assert main(['server', 'vhost']) == 0 and f'{tmp_path}/srv/strip/live' in capsys.readouterr().out
+    assert main(['server', 'vhost']) == 0 and f'{tmp_path.as_posix()}/srv/strip/live' in capsys.readouterr().out
     for words in (['hold', 'Low tide'], ['list']):
         assert main(words) == 0
     assert 'draft' in capsys.readouterr().out

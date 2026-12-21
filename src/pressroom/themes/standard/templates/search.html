@@ -1,0 +1,7 @@
+{#- /search/: the form, and what search.js finds in the site's words and transcripts. -#}
+{% extends "base.html" %}
+{% block title %}Search | {{ site.title }}{% endblock %}
+{% block main %}
+{% with sub = '' %}{% include "partials/page_band.html" %}{% endwith %}
+{% include "partials/search_form.html" %}
+{% endblock %}

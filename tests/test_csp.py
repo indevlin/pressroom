@@ -1,12 +1,16 @@
 """What a site needs from other sites, and the server settings that send its policy."""
 
+import sys
 from pathlib import Path
+
+import pytest
 
 from pressroom import csp, deploy
 from pressroom.admin import vhost
 from pressroom.admin.config import Config
 from pressroom.admin.ops import Ops
 
+posix = pytest.mark.skipif(sys.platform == 'win32', reason='the server side runs in bash')
 HELPER = Path(deploy.__file__).resolve().parent / 'host' / 'pressroom-host'
 KUMO = (
     "default-src 'self'; img-src 'self' *.youtube.com *.ytimg.com data:; style-src 'self'; "
@@ -49,8 +53,8 @@ def site(make, tmp_path, extra=''):
     (tmp_path / 'srv').mkdir(exist_ok=True)
     (tmp_path / 'sites').mkdir(exist_ok=True)
     deploy_toml = (
-        f'[deploy]\nssh = ["bash", "-c"]\nname = "t"\nroot = "{tmp_path}/srv"\nhelper = "{HELPER}"\n'
-        f'sites = "{tmp_path}/sites"\napache_test = "true"\napache_reload = "touch {tmp_path}/reloaded"\n{extra}'
+        f'[deploy]\nssh = ["bash", "-c"]\nname = "t"\nroot = "{tmp_path.as_posix()}/srv"\nhelper = "{HELPER.as_posix()}"\n'
+        f'sites = "{tmp_path.as_posix()}/sites"\napache_test = "true"\napache_reload = "touch {tmp_path.as_posix()}/reloaded"\n{extra}'
     )
     project, _ = make(toml=deploy_toml)
     return Ops('t', project, Config())
@@ -67,12 +71,13 @@ def test_check_names_what_a_written_policy_blocks(make, tmp_path):
     assert not any('youtube-nocookie' in p for p in found)
 
 
+@posix
 def test_auto_and_apply_and_drift(make, tmp_path):
     ops = site(make, tmp_path, 'csp = "auto"\nanalytics = "cloudflare"\n')
     (ops.content / 'hello.md').write_text('---\ntitle: Hello\n---\n{{< video "https://youtu.be/aBcDeFgHiJk" >}}\n', encoding='utf-8')
     policy = ops.policy()
     assert 'https://www.youtube-nocookie.com' in policy and 'https://i.ytimg.com' in policy and 'cloudflareinsights' in policy
-    assert ops.server_drift() == f'the server has no {tmp_path}/sites/t.conf'
+    assert ops.server_drift() == f'the server has no {tmp_path.as_posix()}/sites/t.conf'
     ops.apply_server()
     assert (tmp_path / 'reloaded').exists() and policy in (tmp_path / 'sites' / 't.conf').read_text()
     assert ops.server_drift() is None
@@ -80,6 +85,7 @@ def test_auto_and_apply_and_drift(make, tmp_path):
     assert 'not what site.toml asks for' in ops.server_drift()
 
 
+@posix
 def test_apache_refusing_keeps_the_old_file(make, tmp_path):
     ops = site(make, tmp_path)
     conf = tmp_path / 'sites' / 't.conf'

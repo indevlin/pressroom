@@ -152,7 +152,7 @@ def add_brand(site_dir: Path, name: str, source: Path, kit: str = '') -> Path:
     return target
 
 
-#: the social and creator platforms `glyphs brands` puts in a site: our name, the package's
+#: the platforms whose marks come with Pressroom: our name, Simple Icons' name ('' for one it lacks)
 PLATFORMS = {
     'app-store': 'appstore', 'apple-music': 'applemusic', 'apple-podcasts': 'applepodcasts',
     'artstation': 'artstation', 'audiomack': 'audiomack', 'bandcamp': 'bandcamp', 'battle-net': 'battledotnet',
@@ -162,7 +162,7 @@ PLATFORMS = {
     'epic-games': 'epicgames', 'etsy': 'etsy', 'facebook': 'facebook', 'flickr': 'flickr', 'github': 'github',
     'gitlab': 'gitlab', 'goodreads': 'goodreads', 'google-play': 'googleplay', 'gumroad': 'gumroad',
     'hashnode': 'hashnode', 'imdb': 'imdb', 'instagram': 'instagram', 'itch-io': 'itchdotio', 'kakaotalk': 'kakaotalk',
-    'keybase': 'keybase', 'kick': 'kick', 'ko-fi': 'kofi', 'lemmy': 'lemmy', 'letterboxd': 'letterboxd',
+    'keybase': 'keybase', 'kick': 'kick', 'ko-fi': 'kofi', 'letterboxd': 'letterboxd',
     'liberapay': 'liberapay', 'line': 'line', 'mastodon': 'mastodon', 'matrix': 'matrix', 'medium': 'medium',
     'modrinth': 'modrinth', 'open-collective': 'opencollective', 'patreon': 'patreon',
     'paypal': 'paypal', 'peertube': 'peertube', 'pinterest': 'pinterest', 'pixelfed': 'pixelfed', 'pixiv': 'pixiv',
@@ -173,11 +173,14 @@ PLATFORMS = {
     'tumblr': 'tumblr', 'twitch': 'twitch', 'venmo': 'venmo', 'viber': 'viber', 'vimeo': 'vimeo', 'vk': 'vk',
     'wechat': 'wechat', 'whatsapp': 'whatsapp', 'x': 'x', 'xing': 'xing', 'youtube': 'youtube',
     'youtube-music': 'youtubemusic', 'zoom': 'zoom',
-    # not in the package at its owners' request: added from their kits with `glyphs brand`
-    'amazon': '', 'linkedin': '', 'nexus-mods': '', 'slack': '', 'xbox': '', 'nintendo': '', 'last-fm': '', 'microsoft-teams': '', 'skype': '',
+    # not in Simple Icons at their owners' request, or under a licence Pressroom's can't carry: add from their kits
+    'amazon': '', 'last-fm': '', 'lemmy': '', 'linkedin': '', 'microsoft-teams': '', 'nexus-mods': '', 'nintendo': '',
+    'skype': '', 'slack': '', 'xbox': '',
 }
-#: where the marks come from: Simple Icons, CC0, each mark traced from its owner's
+#: where the marks come from: Simple Icons, CC0, each traced from its owner's
 PACKAGE = 'https://registry.npmjs.org/simple-icons/latest'
+#: licences a bundled mark may carry; Simple Icons gives none for most, which are CC0 with the package
+CARRIED = {None, 'CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'}
 
 
 def fetch_package(url: str = PACKAGE, timeout: float = 60) -> tuple[str, bytes]:
@@ -191,40 +194,50 @@ def fetch_package(url: str = PACKAGE, timeout: float = 60) -> tuple[str, bytes]:
         return str(info['version']), r.read()
 
 
-def install_brands(site_dir: Path, names=(), force: bool = False, fetch=fetch_package) -> tuple[list[str], list[str], list[str]]:
-    """Puts platform marks in site/glyphs/brands: names, or every one in PLATFORMS. A name not listed
-    is looked up as the package's own. Marks already there stay unless force.
-    Added, kept, and not in the package."""
-    import datetime as dt
+def bundle_brands(folder: Path, fetch=fetch_package) -> tuple[str, list[str], list[str]]:
+    """Writes every mark in PLATFORMS that Simple Icons has into folder, with SOURCES.txt.
+    The package's version, the marks written, and those left for their owners' kits."""
     import io
     import tarfile
 
-    wanted = {n: PLATFORMS.get(n, n.replace('-', '')) for n in names} if names else dict(PLATFORMS)
-    for n in wanted:
-        if not NAME.match(n):
-            raise GlyphError(f'{n}: a name is lower-case words joined by hyphens')
-    folder = Path(site_dir) / 'glyphs' / 'brands'
-    kept = [n for n in wanted if (folder / f'{n}.svg').is_file() and not force]
-    todo = {n: s for n, s in wanted.items() if n not in kept}
-    if not todo:
-        return [], kept, []
     version, data = fetch()
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
         about = {e['slug']: e for e in json.load(tar.extractfile('package/data/simple-icons.json'))}
         drawn = {}
-        for n, slug in todo.items():
-            if slug and slug in about:
-                drawn[n] = (tidy_brand(tar.extractfile(f'package/icons/{slug}.svg').read().decode('utf-8')), about[slug])
+        for n, slug in PLATFORMS.items():
+            e = about.get(slug) if slug else None
+            if e and (e.get('license') or {}).get('type') in CARRIED:
+                drawn[n] = (tidy_brand(tar.extractfile(f'package/icons/{slug}.svg').read().decode('utf-8')), e)
+    folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    notes = folder / 'SOURCES.txt'
-    lines = notes.read_text(encoding='utf-8').splitlines() if notes.is_file() else ['mark\tfrom\tadded']
-    lines = [line for line in lines if line.split('\t')[0] not in drawn]
-    today = dt.date.today().isoformat()
-    for n, (svg, e) in drawn.items():
+    for old in folder.glob('*.svg'):
+        old.unlink()
+    rows = []
+    for n, (svg, e) in sorted(drawn.items()):
         (folder / f'{n}.svg').write_text(svg, encoding='utf-8')
-        lines.append(f'{n}\t{e.get("guidelines") or e.get("source")} (Simple Icons {version})\t{today}')
-    notes.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    return sorted(drawn), kept, sorted(n for n in todo if n not in drawn)
+        licence = (e.get('license') or {}).get('type') or 'CC0-1.0'
+        rows.append(f'| {n} | {e["title"]} | {e.get("guidelines") or e.get("source")} | {licence} |')
+    left = sorted(n for n in PLATFORMS if n not in drawn)
+    (folder / 'SOURCES.txt').write_text(
+        f"""# Brand marks
+
+From Simple Icons {version} (https://simpleicons.org), CC0 1.0 unless the table says otherwise,
+each traced from its owner's own mark. The marks are their owners' trademarks; the guidelines
+say how each may be used, which is usually for linking to that service.
+Made again with scripts/update-brands.py.
+
+| Mark | Owner's name | Guidelines | Licence |
+|------|--------------|------------|---------|
+""" + '\n'.join(rows) + f"""
+
+## Not included
+
+{", ".join(left)}: not in Simple Icons at their owners' request, or under a licence of their
+own. A site adds one from its owner's brand kit with:
+
+    pressroom glyphs brand NAME FILE.svg --kit URL
+""", encoding='utf-8')
+    return version, sorted(drawn), left
 
 
 class Glyphs:

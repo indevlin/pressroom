@@ -1,0 +1,18 @@
+{#- Three featured pieces: the catalog's when it's on, else work/'s, featured first. -#}
+{% if site.catalog_goods is defined and site.catalog_goods() %}
+{% import "catalog/partials.html" as c %}
+<section class="shop-block">
+  <h2>The work</h2>
+  <div class="piece-grid">{% for p in site.catalog_featured(site.catalog_goods()) %}{{ c.card(p, site, 3) }}{% endfor %}</div>
+</section>
+{% else %}
+{% set pieces = site.regular_pages('work') %}
+{% set chosen = ((pieces|selectattr('params.featured')|list) + (pieces|rejectattr('params.featured')|list))[:3] %}
+{% if chosen %}
+<section class="shop-block">
+  <h2>The work</h2>
+  <ul class="piece-grid">{% for p in chosen %}{% include "partials/piece_card.html" %}{% endfor %}</ul>
+  <p><a class="btn" href="{{ '/work/'|rel_url }}">All the work</a></p>
+</section>
+{% endif %}
+{% endif %}

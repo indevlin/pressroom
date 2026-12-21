@@ -63,6 +63,7 @@ ALL = [
     Setting('language', 'Language', example='en-us'),
     Setting('theme', 'Theme', 'look', 'choice', choices=lambda host: available_themes(host.site_dir), check=_theme),
     Setting('robots', 'Let search engines list the site', 'look', 'flag'),
+    Setting('search', 'A search page', 'look', 'flag', hint='At /search/, over every page and transcript. Add it to the menu'),
     Setting('header_logo', "Show the brand's logo with name in the header", 'look', 'flag', hint='In place of the site name. The mark is always the browser icon'),
     Setting('footer', 'Footer', 'footer', hint='Markdown. {Year} becomes the current year'),
     Setting('notice', 'Small print', 'footer', hint='Shown under the footer'),

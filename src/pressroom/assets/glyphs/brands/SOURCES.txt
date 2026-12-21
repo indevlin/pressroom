@@ -1,38 +1,98 @@
-# Brand mark sources
+# Brand marks
 
-| Mark | Source | Retrieved |
-|------|--------|-----------|
+From Simple Icons 16.41.0 (https://simpleicons.org), CC0 1.0 unless the table says otherwise,
+each traced from its owner's own mark. The marks are their owners' trademarks; the guidelines
+say how each may be used, which is usually for linking to that service.
+Made again with scripts/update-brands.py.
 
-## Wanted
+| Mark | Owner's name | Guidelines | Licence |
+|------|--------------|------------|---------|
+| app-store | App Store | https://developer.apple.com/app-store | CC0-1.0 |
+| apple-music | Apple Music | https://www.apple.com/itunes/marketing-on-music/identity-guidelines.html#apple-music-icon | CC0-1.0 |
+| apple-podcasts | Apple Podcasts | https://www.apple.com/itunes/marketing-on-podcasts/identity-guidelines.html#apple-podcasts-icon | CC0-1.0 |
+| artstation | ArtStation | https://www.artstation.com/about/logo | CC0-1.0 |
+| audiomack | Audiomack | https://styleguide.audiomack.com | CC0-1.0 |
+| bandcamp | Bandcamp | https://bandcamp.com/buttons | CC0-1.0 |
+| battle-net | Battle.net | https://battle.net | CC0-1.0 |
+| behance | Behance | https://www.behance.net | CC0-1.0 |
+| bluesky | Bluesky | https://bsky.social/about/blog/press-faq | CC0-1.0 |
+| buy-me-a-coffee | Buy Me A Coffee | https://www.buymeacoffee.com/brand | CC0-1.0 |
+| cash-app | Cash App | https://cash.app/press | CC0-1.0 |
+| codeberg | Codeberg | https://codeberg.org/Codeberg/Design | CC0-1.0 |
+| curseforge | CurseForge | https://www.curseforge.com | CC0-1.0 |
+| deezer | Deezer | https://deezerbrand.com/document/37#/-/logo | CC0-1.0 |
+| dev-to | dev.to | https://dev.to | CC0-1.0 |
+| deviantart | DeviantArt | https://help.deviantart.com/21 | CC0-1.0 |
+| discord | Discord | https://discord.com/branding | CC0-1.0 |
+| dribbble | Dribbble | https://dribbble.com/branding | CC0-1.0 |
+| duolingo | Duolingo | https://design.duolingo.com | CC0-1.0 |
+| ebay | eBay | https://go.developer.ebay.com/logos | CC0-1.0 |
+| epic-games | Epic Games | https://dev.epicgames.com/docs/services/en-US/EpicAccountServices/DesignGuidelines/index.html#epicgamesbrandguidelines | CC0-1.0 |
+| etsy | Etsy | https://www.etsy.com/uk/press | CC0-1.0 |
+| facebook | Facebook | https://about.meta.com/brand/resources/facebook/logo | CC0-1.0 |
+| flickr | Flickr | https://www.flickr.com | CC0-1.0 |
+| github | GitHub | https://github.com/logos | CC0-1.0 |
+| gitlab | GitLab | https://about.gitlab.com/handbook/marketing/corporate-marketing/brand-activation/trademark-guidelines/ | CC0-1.0 |
+| goodreads | Goodreads | https://www.goodreads.com/about/press | CC0-1.0 |
+| google-play | Google Play | https://partnermarketinghub.withgoogle.com/brands/google-play/visual-identity/primary-logos/ | CC0-1.0 |
+| gumroad | Gumroad | https://gumroad.com | CC0-1.0 |
+| hashnode | Hashnode | https://hashnode.com/media | CC0-1.0 |
+| imdb | IMDb | https://brand.imdb.com/imdb | CC0-1.0 |
+| instagram | Instagram | https://about.meta.com/brand/resources/instagram | CC0-1.0 |
+| itch-io | Itch.io | https://itch.io/press-kit | CC0-1.0 |
+| kakaotalk | KakaoTalk | https://commons.wikimedia.org/wiki/File:KakaoTalk_logo.svg | CC0-1.0 |
+| keybase | Keybase | https://github.com/keybase/client/tree/a144e0ce38ee9e495cc5acbcd4ef859f5534d820/media/logos | CC0-1.0 |
+| kick | Kick | https://kick.com | CC0-1.0 |
+| ko-fi | Ko-fi | https://more.ko-fi.com/brand-assets | CC0-1.0 |
+| letterboxd | Letterboxd | https://letterboxd.com/about/brand/ | CC0-1.0 |
+| liberapay | Liberapay | https://en.liberapay.com/about/logos | CC0-1.0 |
+| line | LINE | https://line.me/en/logo | CC0-1.0 |
+| mastodon | Mastodon | https://joinmastodon.org/branding | CC0-1.0 |
+| matrix | Matrix | https://matrix.org | CC0-1.0 |
+| medium | Medium | https://medium.design/logos-and-brand-guidelines-f1a01a733592 | CC0-1.0 |
+| modrinth | Modrinth | https://github.com/modrinth/art/blob/d5ab4f965b0b4cea7201967483885ecd8d04a562/Branding/Favicon/favicon.svg | CC0-1.0 |
+| open-collective | Open Collective | https://docs.opencollective.com/help/about#media-logo | CC0-1.0 |
+| patreon | Patreon | https://www.patreon.com/brand | CC0-1.0 |
+| paypal | PayPal | https://newsroom.paypal-corp.com/media-resources | CC0-1.0 |
+| peertube | PeerTube | https://joinpeertube.org | CC-BY-SA-4.0 |
+| pinterest | Pinterest | https://business.pinterest.com/en/brand-guidelines | CC0-1.0 |
+| pixelfed | Pixelfed | https://pixelfed.org | CC0-1.0 |
+| pixiv | pixiv | https://policies.pixiv.net/en.html#brand | CC0-1.0 |
+| playstation | PlayStation | https://www.playstation.com/en-us/ | CC0-1.0 |
+| quora | Quora | https://www.quora.com | CC0-1.0 |
+| reddit | Reddit | https://www.redditinc.com/brand | CC0-1.0 |
+| roblox | Roblox | https://en.help.roblox.com/hc/en-us/articles/115001708126-Roblox-Name-and-Logo-Community-Usage-Guidelines | CC0-1.0 |
+| rss | RSS | https://en.wikipedia.org/wiki/Feed_icon | CC0-1.0 |
+| shopify | Shopify | https://www.shopify.com/brand-assets | CC0-1.0 |
+| signal | Signal | https://signal.org/brand | CC0-1.0 |
+| snapchat | Snapchat | https://www.snapchat.com/brand-guidelines | CC0-1.0 |
+| soundcloud | SoundCloud | https://press.soundcloud.com | CC0-1.0 |
+| spotify | Spotify | https://developer.spotify.com/documentation/general/design-and-branding/#using-our-logo | CC0-1.0 |
+| stack-overflow | Stack Overflow | https://stackoverflow.com/legal/trademark-guidance | CC0-1.0 |
+| steam | Steam | https://partner.steamgames.com/doc/marketing/branding | CC0-1.0 |
+| strava | Strava | https://itunes.apple.com/us/app/strava-running-and-cycling-gps/id426826309 | CC0-1.0 |
+| substack | Substack | https://on.substack.com | CC0-1.0 |
+| telegram | Telegram | https://telegram.org/tour/screenshots | CC0-1.0 |
+| threads | Threads | https://www.meta.com/brand/resources/instagram/threads | CC0-1.0 |
+| tidal | TIDAL | https://tidal.com/press | CC0-1.0 |
+| tiktok | TikTok | https://tiktok.com | CC0-1.0 |
+| tumblr | Tumblr | https://www.tumblr.com/logo | CC0-1.0 |
+| twitch | Twitch | https://brand.twitch.tv | CC0-1.0 |
+| venmo | Venmo | https://venmo.com/about/brand | CC0-1.0 |
+| viber | Viber | https://www.viber.com/brand-center | CC0-1.0 |
+| vimeo | Vimeo | https://press.vimeo.com/brand-guidelines | CC0-1.0 |
+| vk | VK | https://vk.com/brand | CC0-1.0 |
+| wechat | WeChat | https://wechat.design/brand/main-brand | CC0-1.0 |
+| whatsapp | WhatsApp | https://about.meta.com/brand/resources/whatsapp/whatsapp-brand | CC0-1.0 |
+| x | X | https://about.x.com/en/who-we-are/brand-toolkit | CC0-1.0 |
+| xing | Xing | https://dev.xing.com/logo_rules | CC0-1.0 |
+| youtube | YouTube | https://www.youtube.com/howyoutubeworks/resources/brand-resources/#logos-icons-and-colors | CC0-1.0 |
+| youtube-music | YouTube Music | https://partnermarketinghub.withgoogle.com/#/brands | CC0-1.0 |
+| zoom | Zoom | https://brand.zoom.us/usage-legal/ | CC0-1.0 |
 
-`pressroom glyphs brands` puts most of these in a site. For one that isn't there
-(LinkedIn among them), take the one-colour symbol from its owner's kit, then:
+## Not included
+
+amazon, last-fm, lemmy, linkedin, microsoft-teams, nexus-mods, nintendo, skype, slack, xbox: not in Simple Icons at their owners' request, or under a licence of their
+own. A site adds one from its owner's brand kit with:
 
     pressroom glyphs brand NAME FILE.svg --kit URL
-
-| Mark | Kit |
-|------|-----|
-| bluesky | https://bsky.social/about/support/icons |
-| discord | https://discord.com/branding |
-| facebook | https://about.meta.com/brand/resources/ |
-| github | https://github.com/logos |
-| instagram | https://about.meta.com/brand/resources/ |
-| itch-io | https://itch.io/press-kit |
-| ko-fi | https://more.ko-fi.com/brand-assets |
-| linkedin | https://brand.linkedin.com/ |
-| mastodon | https://joinmastodon.org/branding |
-| patreon | https://www.patreon.com/brand |
-| pinterest | https://business.pinterest.com/brand-guidelines |
-| reddit | https://redditinc.com/brand |
-| snapchat | https://snap.com/en-US/brand-guidelines |
-| spotify | https://developer.spotify.com/documentation/design |
-| steam | https://partner.steamgames.com/doc/marketing/branding |
-| threads | https://about.meta.com/brand/resources/ |
-| tiktok | https://developers.tiktok.com/doc/getting-started-design-guidelines |
-| twitch | https://brand.twitch.com/ |
-| whatsapp | https://about.meta.com/brand/resources/ |
-| x | https://about.x.com/en/who-we-are/brand-toolkit |
-| youtube | https://www.youtube.com/howyoutubeworks/resources/brand-resources/ |
-
-Other platforms: look for "brand", "press" or "media kit" on the owner's own site.
-Until a mark is added, a site shows the link's text alone.

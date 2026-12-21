@@ -1,0 +1,3 @@
+{%- set shop = site.params.shop or {} -%}
+{%- if p.params.price and p.params.status != 'Sold' %}<span class="piece-price">{{ shop.currency or '$' }}{{ '{:,.0f}'.format(p.params.price) if p.params.price == p.params.price|int else '{:,.2f}'.format(p.params.price) }}</span>{% endif -%}
+{%- if p.params.status %} <span class="piece-status piece-{{ p.params.status|lower|replace(' ', '-') }}">{{ p.params.status }}</span>{% endif -%}

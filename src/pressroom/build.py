@@ -178,6 +178,10 @@ class SiteView:
         pages = [p for p in self._b.listed_pages() if section is None or p.section == section]
         return by_date(pages)
 
+    def articles(self) -> list[Page]:
+        """Pages inside a section, newest first: not the site's own pages at the top, such as About."""
+        return [p for p in self.regular_pages() if p.section]
+
     def ordered(self, section: str) -> list[Page]:
         """A section's pages in their own order, first to last."""
         return self._b.ordered.get(section, [])
@@ -219,6 +223,14 @@ def leading_paragraphs(html: str, words: int) -> str:
     if text.startswith('<p>') and text.count('<p>') == 1:
         text = text[3:-4]
     return text
+
+
+def cut_short(summary: str, content: str) -> bool:
+    """Whether a summary leaves out words, pictures, players or code that the page has."""
+    if md.plain(summary).split() != md.plain(content).split():
+        return True
+    rich = r'<(img|iframe|video|audio|figure|table|pre|ul|ol|blockquote)\b'
+    return len(re.findall(rich, content)) > len(re.findall(rich, summary))
 
 
 def sequence_value(value) -> tuple:
@@ -613,8 +625,10 @@ class Builder:
                 raise BuildError(f'{p.source or p.path}: {exc}') from exc
             if '<!--more-->' in body:
                 p.summary_html = self.processor.render_page(body.split('<!--more-->')[0], page=p, site=self.view)
+                p.truncated = bool(body.split('<!--more-->', 1)[1].strip())
             else:
                 p.summary_html = leading_paragraphs(p.content, 70)
+                p.truncated = cut_short(p.summary_html, p.content)
 
     # -- templates ------------------------------------------------------------------
 
@@ -693,7 +707,7 @@ class Builder:
         return env
 
     #: front-matter lists that hold a page's pictures and videos
-    MEDIA_KEYS = ('panels', 'media', 'videos', 'gallery', 'portrait')
+    MEDIA_KEYS = ('panels', 'media', 'photos', 'videos', 'gallery', 'portrait')
 
     def picture(self, page) -> str:
         """A page's one picture, for lists and shared links: thumb, image or cover when set, else the first
@@ -880,6 +894,35 @@ class Builder:
                     stack.append(x)
         return out
 
+    def search_index(self) -> list[dict]:
+        """Every listed page's words: title, address from the site's top, section, date, and text with any transcript."""
+        out = []
+        for p in self.listed_pages():
+            if p.kind != 'page' or not p.rendered:
+                continue
+            words = [p.description, md.plain(p.content)]
+            transcript = p.params.get('transcript')
+            if isinstance(transcript, str) and transcript.strip():
+                words.append(md.plain(md.render(transcript, self.md)))
+            out.append({
+                't': p.title, 'u': p.url.lstrip('/'), 's': p.section.replace('-', ' ').replace('_', ' ').capitalize() if p.section else '',
+                'd': p.date.strftime('%Y-%m-%d') if p.date else '', 'x': ' '.join(' '.join(w for w in words if w).split()),
+            })
+        return out
+
+    def write_search(self) -> int:
+        """/search/, its index and its script. 1 when the theme has a search.html."""
+        try:
+            t = self.env.get_template('search.html')
+        except TemplateNotFound:
+            self.warn('search is on, but the theme has no search.html')
+            return 0
+        self.write('res/search-index.js', 'window.PRESSROOM_SEARCH = ' + json.dumps(self.search_index(), ensure_ascii=False) + ';\n')
+        self.write('res/search.js', (Path(__file__).parent / 'assets' / 'search.js').read_text(encoding='utf-8'))
+        page = Page(kind='page', path='/search/', params={'title': 'Search'})
+        self.write('search/index.html', self.stamp(t.render(page=page, site=self.view)))
+        return 1
+
     def sitemap(self) -> str:
         base = self.config.base_url.rstrip('/')
         out = ['<?xml version="1.0" encoding="utf-8" standalone="yes"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -961,6 +1004,8 @@ class Builder:
                 count += 1
             except TemplateNotFound:
                 pass
+        if self.config.search:
+            count += self.write_search()
         for section, ordered in self.ordered.items():
             if self.config.sections.get(section, {}).get('sequence'):
                 self.write(f'{section}/pages.json', json.dumps([self.view_url(p) for p in ordered]))

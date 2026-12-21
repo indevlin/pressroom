@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block main %}
+{%- set shop = site.params.shop or {} -%}
+{%- set p = page -%}
+{% with sub = page.description %}{% include "partials/page_band.html" %}{% endwith %}
+<div class="piece">
+  <div class="piece-photos">
+    {% for m in page.params.photos or [] %}{% set src = m.src if m is mapping else m %}
+    <img src="{{ page.asset(src)|rel_url }}" alt="{{ m.alt if m is mapping else '' }}"{% if not loop.first %} loading="lazy"{% endif %}>
+    {% endfor %}
+  </div>
+  <div class="piece-about">
+    <p class="piece-meta">{% include "partials/piece_price.html" %}</p>
+    <dl class="piece-facts">
+      {% if page.params.materials %}<dt>Materials</dt><dd>{{ page.params.materials|join(', ') }}</dd>{% endif %}
+      {% if page.params.size %}<dt>Size</dt><dd>{{ page.params.size }}</dd>{% endif %}
+    </dl>
+    <div class="article">{{ page.content|safe }}</div>
+    {% if shop.email and page.params.status != 'Sold' %}
+    <p><a class="btn btn-primary" href="mailto:{{ shop.email }}?subject={{ page.title|urlquery }}">{{ 'Ask about this piece' if page.params.status == 'Available' else 'Order one' }}</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

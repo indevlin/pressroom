@@ -1,0 +1,10 @@
+{#- One piece in a grid. Expects `p`. -#}
+{%- set pic = picture(p) -%}
+{%- set shop = site.params.shop or {} -%}
+<li class="piece-card">
+  <a href="{{ p.url|rel_url }}">
+    <span class="piece-photo">{% if pic %}<img src="{{ pic|rel_url }}" alt="" loading="lazy">{% endif %}</span>
+    <span class="piece-name">{{ p.link_title }}</span>
+  </a>
+  <span class="piece-meta">{% include "partials/piece_price.html" %}</span>
+</li>

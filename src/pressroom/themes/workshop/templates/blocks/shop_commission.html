@@ -1,0 +1,10 @@
+{%- set shop = site.params.shop or {} -%}
+{%- set ask = shop.commission or {} -%}
+{% if ask %}
+<section class="shop-block shop-commission" id="commissions">
+  <h2>Commissions</h2>
+  {% if ask.text %}<p>{{ ask.text }}</p>{% endif %}
+  {% set to = ask.url or ('mailto:' ~ shop.email ~ '?subject=' ~ ('A commission'|urlquery) if shop.email else '') %}
+  {% if to %}<p><a class="btn btn-primary" href="{{ to }}">{{ ask.label or 'Ask about a commission' }}</a></p>{% endif %}
+</section>
+{% endif %}

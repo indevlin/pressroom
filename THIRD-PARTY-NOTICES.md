@@ -32,5 +32,10 @@ them is installed.
 
 ## Icons
 
-The icons in `src/pressroom/assets/glyphs/ui` are part of Pressroom, under the same license. Brand marks belong to
-their owners; `src/pressroom/assets/glyphs/brands/SOURCES.txt` says where each came from.
+The icons in `src/pressroom/assets/glyphs/ui` are part of Pressroom, under the same license.
+
+The brand marks in `src/pressroom/assets/glyphs/brands` are from
+[Simple Icons](https://simpleicons.org), released under CC0 1.0, except PeerTube's,
+which is from joinpeertube.org under CC BY-SA 4.0. Each mark is its owner's
+trademark, used to link to that service; `SOURCES.txt` beside them names each
+owner and links its brand guidelines. They are not covered by Pressroom's license.

@@ -93,6 +93,7 @@ class Page:
     origin: str = 'content'  # content | <plugin id>
     content: str = ''  # rendered HTML (filled by the builder)
     summary_html: str = ''
+    truncated: bool = False  # the summary leaves something out
     pages: list = field(default_factory=list)  # for home/section/taxonomy/term
     parent: Optional['Page'] = None
     terms: dict = field(default_factory=dict)  # plural -> [term Page]

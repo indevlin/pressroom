@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block main %}
+{% with sub = page.description %}{% include "partials/page_band.html" %}{% endwith %}
+{% if page.content %}<div class="article">{{ page.content|safe }}</div>{% endif %}
+{% set pieces = page.regular_pages|by_weight %}
+<ul class="piece-grid">{% for p in (pieces|rejectattr('params.status', 'equalto', 'Sold')|list) + (pieces|selectattr('params.status', 'equalto', 'Sold')|list) %}{% include "partials/piece_card.html" %}{% endfor %}</ul>
+{% endblock %}

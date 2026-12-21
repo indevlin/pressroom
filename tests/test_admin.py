@@ -1,5 +1,6 @@
 import datetime as dt
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from pressroom.admin.config import Config
 from pressroom.admin.ops import OpError, Ops
 from pressroom.docfile import DocFile
 
+posix = pytest.mark.skipif(sys.platform == 'win32', reason='the server side runs in bash')
 HELPER = Path(deploy.__file__).resolve().parent / 'host' / 'pressroom-host'
 COMIC = '[sections.comic]\nsequence = "episode"\ncadence = { days = ["mon", "thu"], time = "09:00" }\n'
 TZ = schedule.zone('America/Chicago')
@@ -20,7 +22,7 @@ TZ = schedule.zone('America/Chicago')
 @pytest.fixture
 def ops(make, tmp_path):
     (tmp_path / 'srv').mkdir()
-    server = f'[deploy]\nssh = ["bash", "-c"]\nname = "t"\nroot = "{tmp_path}/srv"\nhelper = "{HELPER}"\nkeep = 2\n'
+    server = f'[deploy]\nssh = ["bash", "-c"]\nname = "t"\nroot = "{tmp_path.as_posix()}/srv"\nhelper = "{HELPER.as_posix()}"\nkeep = 2\n'
     project, _ = make(toml=COMIC + server)
     return Ops('t', project, Config())
 
@@ -46,6 +48,7 @@ def test_failed_new_leaves_nothing(ops, tmp_path):
     assert not list(ops.content.glob('comic/*'))
 
 
+@posix
 def test_queue_fills_free_slots_in_order(ops):
     start = ops.now() + dt.timedelta(days=30)
     ops.new('comic', 'One', publish=schedule.stamp(start.astimezone(TZ)))
@@ -94,6 +97,7 @@ def inode(p):
     return os.stat(p).st_ino
 
 
+@posix
 def test_push_serves_the_due_copy_then_switches(ops, tmp_path):
     ops.new('comic', 'Now', media=(art(tmp_path, 'a.png'),), publish='now')
     soon = ops.new('comic', 'Soon', media=(art(tmp_path, 'b.png'),), publish='2030-01-01')
@@ -111,6 +115,7 @@ def test_push_serves_the_due_copy_then_switches(ops, tmp_path):
     assert (live / 'comic/0002-soon/b.png').is_file() and 'Soon' in (live / 'index.html').read_text()
 
 
+@posix
 def test_later_pushes_share_files_prune_and_roll_back(ops, tmp_path):
     ops.new('comic', 'One', media=(art(tmp_path, 'a.png'),), publish='now')
     ops.push(lambda s: None)
@@ -131,6 +136,7 @@ def test_later_pushes_share_files_prune_and_roll_back(ops, tmp_path):
         ops.server.call('rollback', 't')
 
 
+@posix
 def test_a_bad_upload_changes_nothing(ops, tmp_path):
     ops.new('comic', 'One', publish='now')
     ops.push(lambda s: None)
@@ -144,6 +150,7 @@ def test_a_bad_upload_changes_nothing(ops, tmp_path):
     assert ops.status().live == before
 
 
+@posix
 def test_status_before_the_first_push(ops):
     s = ops.status()
     assert (s.current, s.live, s.pushes) == ('', '', [])
@@ -170,6 +177,7 @@ def test_command_line(tmp_path, capsys, monkeypatch):
     assert main(['-s', 'elsewhere', 'list']) == 1
 
 
+@posix
 def test_full_screen(ops, tmp_path):
     pytest.importorskip('textual')
     import asyncio

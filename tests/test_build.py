@@ -163,3 +163,32 @@ def test_the_footer_says_what_built_it(make, theme):
     assert 'credit = false' in (project.site_dir / 'site.toml').read_text() and 'Built with' not in (Builder(project).build().out / 'index.html').read_text()
     settings.put(project, cfg, 'credit', 'true')
     assert 'credit' not in cfg.to_dict()
+
+
+def test_the_front_page_lists_articles_and_hides_empty_full_story_links(make):
+    project, put = make('standard', 'home = ["news_summaries", "recent"]\n')
+    put('content/_index.md', '---\ntitle: Home\n---\n')
+    put('content/about.md', '---\ntitle: About\ncategories: [Pages]\ndate: 2026-03-01\n---\nWho we are.\n')
+    put('content/news/short.md', '---\ntitle: Short\ndate: 2026-02-02\n---\nAll of it.\n')
+    put('content/news/long.md', '---\ntitle: Long\ndate: 2026-02-01\n---\nThe start.\n\n<!--more-->\n\nThe rest.\n')
+    put('content/guides/glue.md', '---\ntitle: Glue\ndate: 2026-01-01\n---\nUse less.\n')
+    home = (Builder(project).build().out / 'index.html').read_text()
+    recent = home[home.index('Recent Articles'):]
+    assert 'Glue' in recent and 'Short' in recent and 'About' not in recent
+    news = home[home.index('Recent News'):home.index('Recent Articles')]
+    assert news.count('Full Story') == 1 and news.index('Full Story') > news.index('The start')
+
+
+@pytest.mark.parametrize('theme', ['standard', 'webcomic'])
+def test_search_finds_words_in_pages_and_transcripts(make, theme):
+    project, put = make(theme, 'search = true\n')
+    put('content/_index.md', '---\ntitle: Home\n---\n')
+    put('content/comic/0001-e/index.md', '---\ntitle: Salvage rights\nepisode: 1\npanels: [{src: p.png, alt: a}]\n'
+        'transcript: "**Merrick:** Busting rocks, listening to GalNet."\n---\nNote.\n')
+    put('content/comic/0001-e/p.png', b'png')
+    out = Builder(project, now=NOW).build().out
+    index = json.loads((out / 'res/search-index.js').read_text().split('=', 1)[1].rstrip(';\n'))
+    found = next(i for i in index if i['t'] == 'Salvage rights')
+    assert 'GalNet' in found['x'] and found['u'].startswith('comic/0001-e')
+    page = (out / 'search/index.html').read_text()
+    assert 'id="search-q"' in page and 'search.js' in page and (out / 'res/search.js').is_file()

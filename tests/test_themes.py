@@ -16,7 +16,7 @@ THEMES = available_themes()
 
 
 def test_the_themes_are_all_there():
-    assert {'standard', 'webcomic', 'blog', 'docs', 'portfolio', 'event', 'landing', 'restaurant'} <= set(THEMES)
+    assert {'standard', 'webcomic', 'blog', 'docs', 'portfolio', 'event', 'landing', 'restaurant', 'workshop'} <= set(THEMES)
 
 
 @pytest.mark.parametrize('theme', THEMES)
@@ -68,7 +68,7 @@ def test_brand_logos_become_the_icon_and_header(tmp_path):
 
 
 def test_every_page_title_sits_in_the_same_thin_band(tmp_path):
-    for theme in ('standard', 'blog', 'docs', 'portfolio', 'event', 'restaurant', 'landing'):
+    for theme in ('standard', 'blog', 'docs', 'portfolio', 'event', 'restaurant', 'landing', 'workshop'):
         project = starter.create(tmp_path / theme, f'Example {theme}', 'https://example.com/', theme)
         out = Builder(project, now=NOW).build().out
         for page in out.rglob('index.html'):

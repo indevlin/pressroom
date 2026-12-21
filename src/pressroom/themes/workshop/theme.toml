@@ -1,0 +1,51 @@
+description = "A maker's workshop or small shop: pieces with pictures, prices and whether each is for sale or made to order, how the work is made, and commissions."
+parent = "standard"
+css = ["res/workshop.css"]
+home = ["shop_hero", "shop_work", "intro", "shop_process", "shop_commission", "news"]
+
+[blocks]
+shop_hero = ["Welcome", "A picture, the tagline, and buttons to the work and to commissions, from [params.shop]."]
+shop_work = ["The work", "Three featured pieces: from the catalog when it's on, else from work/."]
+shop_process = ["How it's made", "The steps in [params.shop.process]."]
+shop_commission = ["Commissions", "What to ask for and how, from [params.shop.commission]."]
+
+[starter]
+home = ["shop_hero", "shop_work", "intro", "shop_process", "shop_commission", "news"]
+tagline = "Made by hand, one at a time"
+menu = [
+  { name = "Home", url = "/" },
+  { name = "Work", url = "/work/" },
+  { name = "About", url = "/about/" },
+  { name = "Contact", url = "/contact/" },
+]
+
+[starter.params.shop]
+image = "/images/workshop.webp"
+image_alt = "The grain of a planed walnut board"
+email = "hello@example.com"
+currency = "$"
+process = [
+  { title = "Choosing the wood", text = "Each board is picked for its grain and dried for a year before it's cut." },
+  { title = "Shaping by hand", text = "Joints are cut and fitted by hand, so every piece is a little different." },
+  { title = "Finishing", text = "Several coats of oil, rubbed in and buffed, bring out the grain." },
+]
+
+[starter.params.shop.commission]
+text = "Something in a size, wood or shape that isn't here? Say what it's for and roughly how big, and you'll get a sketch and a price."
+label = "Ask about a commission"
+
+[types.piece]
+label = "Piece"
+plural = "Work"
+glyph = "package"
+section = "work"
+bundle = true
+name = "{slug}"
+fields = [
+  { key = "photos", label = "Photos", kind = "media" },
+  { key = "price", label = "Price", kind = "number" },
+  { key = "status", label = "For sale", choices = ["Available", "Made to order", "Sold"] },
+  { key = "materials", label = "Materials", kind = "list" },
+  { key = "size", label = "Size" },
+  { key = "featured", label = "Featured on the front page", kind = "flag" },
+]

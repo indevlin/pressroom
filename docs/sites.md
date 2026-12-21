@@ -27,6 +27,7 @@ description = "One sentence for search engines."
 footer = "&copy; {Year} Me"        # Markdown
 notice = ""                        # small print under the footer
 credit = true                      # "Built with Pressroom" after the footer, on its line; false leaves it out
+search = false                     # true: a search page at /search/
 plugins = ["brand"]                # brand, catalog, and installed add-ons by name
 
 [[menu]]
@@ -56,6 +57,22 @@ email = "me@example.com"
 
 `init` writes the cadence as a table of its own, `[sections.comic.cadence]`, with
 `days` and `time` under it. Use one form or the other.
+
+## Search
+
+`search = true` (**A search page** in **Settings**) builds `/search/`, which finds
+the pages holding every word typed: titles, text, descriptions and transcripts.
+Titles that match come first, then the newest, each with the line where the word
+is. It runs in the visitor's browser from a file the build writes, so it works
+on any host and opened from disk, with nothing sent anywhere. Add it to the menu:
+
+```toml
+[[menu]]
+name = "Search"
+url = "/search/"
+```
+
+A page can be found at `/search/?q=words`.
 
 ## Content
 

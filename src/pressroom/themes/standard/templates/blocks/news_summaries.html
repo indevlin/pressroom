@@ -7,6 +7,6 @@
   <div class="postMeta postDate">{% if p.date %}Posted <time class="date" datetime="{{ p.date|iso_date }}">{{ p.date|date_long }}</time>{% endif %}</div>
 </div>
 <div class="article summary" style="text-indent:3em">{{ p.summary|safe }}</div>
-<div class="alignRight"><a href="{{ p.url|rel_url }}">Full Story</a></div>
+{% if p.truncated %}<div class="alignRight"><a href="{{ p.url|rel_url }}">Full Story</a></div>{% endif %}
 {% endfor %}
 <hr/>
