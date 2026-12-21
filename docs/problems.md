@@ -18,7 +18,6 @@ and time, in the logs folder:
 |---|---|
 | Linux | `~/.config/pressroom/logs/` |
 | Windows | `%APPDATA%\Pressroom\logs\` |
-| macOS | `~/Library/Application Support/Pressroom/logs/` |
 
 `PRESSROOM_DEBUG=1` in the environment does the same as `--debug`, and
 `PRESSROOM_DEBUG=FILE` the same as `--debug=FILE`. That's useful for the binary

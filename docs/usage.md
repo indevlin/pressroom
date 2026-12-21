@@ -70,7 +70,6 @@ pressroom settings cutaway.channel https://www.youtube.com/@example
 | | |
 |---|---|
 | Linux | `~/.config/pressroom/` |
-| macOS | `~/Library/Application Support/Pressroom/` |
 | Windows | `%APPDATA%\Pressroom\` |
 
 `PRESSROOM_CONFIG_DIR` moves it.

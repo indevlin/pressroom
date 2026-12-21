@@ -10,28 +10,20 @@
 |---|---|
 | Linux | `./install.sh` puts the `pressroom` command in `~/.local/bin` and an entry in the menu. Or run `./pressroom` where it is |
 | Windows | double-click `pressroom.exe`. If SmartScreen stops it, **More info**, then **Run anyway** |
-| macOS | move **Pressroom** to Applications and open it. The first time, macOS refuses: allow it under **System Settings > Privacy & Security**. It's for Apple silicon; on an Intel Mac, [build it](building.md) |
 
-The programs aren't signed with a Windows or Apple certificate, which is why those two ask.
+The programs aren't signed with a Windows certificate, which is why Windows asks.
 [How to check a download](building.md#checking-a-download).
-
-On macOS the command is inside the application. To have it as `pressroom`:
-
-```
-sudo ln -s /Applications/Pressroom.app/Contents/MacOS/Pressroom /usr/local/bin/pressroom
-```
 
 To run it from the source instead, or build it yourself: [Building it](building.md).
 
-| | Linux | macOS | Windows |
-|---|---|---|---|
-| Writing, preview, building | yes | yes | yes |
-| Publishing to a web host (`sftp://`) | yes | yes | yes |
-| Publishing to your own server, on a schedule | with ssh and rsync | with ssh and rsync | from WSL |
+| | Linux | Windows |
+|---|---|---|
+| Writing, preview, building | yes | yes |
+| Publishing to a web host (`sftp://`) | yes | yes |
+| Publishing to your own server, on a schedule | with ssh and rsync | from WSL |
 
 Pressroom is made and used on Linux. Each release is built, started and given
-a few commands on all three before it's published, but hasn't been used for long on Windows
-or macOS.
+a few commands on both before it's published, but hasn't been used for long on Windows.
 
 ## A first site
 

@@ -15,8 +15,6 @@ def config_dir() -> Path:
         return Path(override).expanduser()
     if sys.platform == 'win32':
         return Path(os.environ.get('APPDATA', Path.home() / 'AppData' / 'Roaming')) / NAME
-    if sys.platform == 'darwin':
-        return Path.home() / 'Library' / 'Application Support' / NAME
     return Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') / SLUG
 
 
