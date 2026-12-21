@@ -1,9 +1,10 @@
 {#- One post in a list: cover, title, date, reading time, opening lines. Expects `p` and `level`. -#}
 {%- set words = (p.content|plainify|wordcount) -%}
 <article class="post-card">
-  {% if p.params.cover %}
+  {%- set pic = picture(p) %}
+  {% if pic %}
   <a class="post-card-cover" href="{{ p.url|rel_url }}" tabindex="-1" aria-hidden="true">
-    <img src="{{ p.asset(p.params.cover)|rel_url }}" alt="" loading="lazy">
+    <img src="{{ pic|rel_url }}" alt="" loading="lazy">
   </a>
   {% endif %}
   <div class="post-card-text">

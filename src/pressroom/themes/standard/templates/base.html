@@ -22,6 +22,7 @@
     {% endfor %}
     {%- set img = (page.params.listing.images[0] if page.params.listing and page.params.listing.images else '') -%}
     {%- if not img and page.params.software and page.params.software.hero %}{% set img = page.params.software.hero.src %}{% endif -%}
+    {%- if not img and page.is_page %}{% set img = picture(page) %}{% endif -%}
     {%- if not img and site.file_exists('images/og-default.png') %}{% set img = '/images/og-default.png' %}{% endif %}
     <meta property="og:title" content="{{ site.title if page.is_home else (page.term or page.title) }}">
     <meta property="og:url" content="{{ page.url|abs_url }}">

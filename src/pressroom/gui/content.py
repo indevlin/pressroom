@@ -8,7 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import QDateTime, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDateTimeEdit, QDialog, QFileDialog, QHeaderView, QLineEdit, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QCheckBox, QComboBox, QDateTimeEdit, QDialog, QFileDialog, QHBoxLayout, QHeaderView, QLineEdit, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from .. import schedule
@@ -34,7 +34,7 @@ class MediaList(QWidget):
         self.add_files = add_files
         self.entries: list[dict] = []
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(['File or address', 'What it shows (alt text)', 'Poster'])
+        self.table.setHorizontalHeaderLabels(['File or address', 'What it shows (alt text)', 'Poster (blank: YouTube’s or Vimeo’s own)'])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.table.verticalHeader().setVisible(False)
@@ -116,6 +116,39 @@ class MediaList(QWidget):
             del self.entries[r]
             self._fill(r)
             self.changed.emit()
+
+
+class PictureField(QWidget):
+    """A page's own picture: blank follows its first video's poster, or the video site's."""
+
+    textChanged = Signal(str)
+
+    def __init__(self, bring):
+        super().__init__()
+        self.bring = bring
+        self.line = QLineEdit()
+        self.line.setPlaceholderText("Blank: the first video's poster, or the video site's own picture")
+        self.line.textChanged.connect(self.textChanged.emit)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.line, 1)
+        lay.addWidget(button('Choose…', 'image', on_click=self._choose))
+        lay.addWidget(button('', 'close', 'tool', 'Clear: follow the poster', on_click=lambda: self.line.setText('')))
+
+    def text(self) -> str:
+        return self.line.text()
+
+    def setText(self, value: str) -> None:
+        self.line.setText(value)
+
+    def _choose(self) -> None:
+        kinds = ' '.join(f'*{e}' for e in IMAGE)
+        name, _ = QFileDialog.getOpenFileName(self, 'Choose a picture', str(Path.home()), f'Pictures ({kinds})')
+        if name:
+            try:
+                self.line.setText(self.bring(name))
+            except (OpError, OSError) as exc:
+                warn(self, 'Could not add it', str(exc))
 
 
 class MoveDialog(QDialog):
@@ -413,6 +446,8 @@ class ContentPanel(ListEditor):
             return QCheckBox('Yes')
         if f.kind == 'media':
             return MediaList(self._add_files)
+        if f.kind == 'picture':
+            return PictureField(lambda file: self.ops.bring_picture(self.current.path, file))
         if f.key in ('transcript', 'summary', 'notes'):
             from .widgets import LongText
 
@@ -518,6 +553,9 @@ class ContentPanel(ListEditor):
         d = self.doc
         d.data['title'] = self.title.text().strip() or d.data.get('title') or ('' if n.home else n.title)
         for key, value in values.items():
+            if value == '' and isinstance(self.inputs.get(key), PictureField):
+                d.data.pop(key, None)
+                continue
             if value not in ('', [], None) or key in d.data:
                 if value is False and key not in d.data:
                     continue

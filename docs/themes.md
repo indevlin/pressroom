@@ -252,8 +252,8 @@ episodes, and feeds that carry the panels.
 - **Cast**: pages in `content/cast/`, matched to the `characters` taxonomy by
   title. `portrait` is their picture, best upright, and `role` a line under the
   name.
-- **Thumbnails**: `thumb`, else the first panel or its poster. `thumb` is also
-  the picture for shared links, else `[params] image`.
+- **Thumbnails**: the page's picture, as in [Videos](videos.md#the-pages-picture).
+  It's also the picture for shared links, else `[params] image`.
 
 To restyle it, add `static/res/site.css` and set the variables at the top of
 webcomic.css (`--ground`, `--stage`, `--ink`, `--muted`, `--line`, `--accent`,

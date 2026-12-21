@@ -5,7 +5,8 @@
 
 ## Wanted
 
-From the owners' kits. Take the one-colour version of the symbol, then:
+`pressroom glyphs brands` puts most of these in a site. For one that isn't there
+(LinkedIn among them), take the one-colour symbol from its owner's kit, then:
 
     pressroom glyphs brand NAME FILE.svg --kit URL
 
@@ -34,4 +35,4 @@ From the owners' kits. Take the one-colour version of the symbol, then:
 | youtube | https://www.youtube.com/howyoutubeworks/resources/brand-resources/ |
 
 Other platforms: look for "brand", "press" or "media kit" on the owner's own site.
-Until a mark is added, a site prints the link's text in its place.
+Until a mark is added, a site shows the link's text alone.

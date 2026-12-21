@@ -1,6 +1,6 @@
 import pytest
 
-from pressroom import youtube
+from pressroom import csp, youtube
 from pressroom.admin.cli import main
 from pressroom.admin.config import Config
 from pressroom.admin.ops import OpError, Ops
@@ -32,7 +32,7 @@ def test_an_episode_from_a_link(ops, tmp_path):
     still.write_bytes(b'png')
     path = ops.new('comic', 'Film', media=(LINK,), publish='2026-01-01', poster=str(still))
     data = DocFile.read(path).data
-    assert data['panels'] == [{'src': LINK, 'alt': '', 'poster': 'a-still.png'}] and data['thumb'] == 'a-still.png'
+    assert data['panels'] == [{'src': LINK, 'alt': '', 'poster': 'a-still.png'}] and 'thumb' not in data
     out = tmp_path / 'out'
     Builder(ops.project, out=out).build()
     page = (out / 'comic' / path.parent.name / 'index.html').read_text()
@@ -50,7 +50,9 @@ def test_adding_a_link_to_a_page(ops):
     ops.add_media(path, [LINK])
     ops.add_media(path, [LINK])
     assert DocFile.read(path).data['panels'] == [{'src': LINK, 'alt': ''}]
-    assert any('have no picture' in p for p in ops.check())
+    assert not any('no picture' in p for p in ops.check()), 'YouTube has its own'
+    ops.add_media(path, ['https://www.tiktok.com/@someone/video/7234567890123456789'])
+    assert any('TikTok gives no picture' in p for p in ops.check())
     for bad in ('https://www.youtube.com/@example', 'https://example.com/a.mp4'):
         with pytest.raises(OpError, match='not a link to a video on YouTube'):
             ops.add_media(path, [bad])
@@ -68,3 +70,26 @@ def test_commands(make, tmp_path, monkeypatch):
     assert main(['add', '2', LINK, '--poster', str(still)]) == 0
     assert main(['new', 'comic', 'Bad', '--media', 'https://example.com/x', '--no-edit']) != 0
     assert len(list((project.site_dir / 'content' / 'comic').glob('*/s.png'))) == 2
+
+
+def test_a_video_without_a_poster_shows_the_sites_own(ops, tmp_path, monkeypatch):
+    from pressroom import posters
+
+    path = ops.new('comic', 'Film', media=(LINK,), publish='2026-01-01')
+    out = tmp_path / 'out'
+    Builder(ops.project, out=out).build()
+    hq = f'https://i.ytimg.com/vi/{ID}/hqdefault.jpg'
+    assert hq in (out / 'comic' / 'index.html').read_text(), 'offline, the picture YouTube always has'
+    assert f'<meta property="og:image" content="{hq}">' in (out / 'comic' / path.parent.name / 'index.html').read_text()
+    asked = []
+    monkeypatch.setattr(posters, 'ask', lambda e, link: asked.append(e.id) or f'https://i.ytimg.com/vi/{e.id}/maxresdefault.jpg')
+    cache = tmp_path / 'cache'
+    assert posters.Posters(cache).of(LINK).endswith('/maxresdefault.jpg')
+    assert posters.Posters(cache).of(LINK).endswith('/maxresdefault.jpg') and asked == [ID], 'kept for a day'
+    doc = DocFile.read(path)
+    doc.data['thumb'] = 'mine.png'
+    doc.write()
+    (path.parent / 'mine.png').write_bytes(b'png')
+    Builder(ops.project, out=out).build()
+    assert 'mine.png' in (out / 'comic' / 'index.html').read_text() and hq not in (out / 'comic' / 'index.html').read_text()
+    assert 'https://i.ytimg.com' in csp.auto(ops.needs())

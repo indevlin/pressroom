@@ -237,6 +237,7 @@ def rebase(html: str, base: str) -> str:
 #: A stylesheet, script or image a page loads from the site itself.
 _LOADED = re.compile(r'(<(?:link|script|img)\b[^>]*?\s(?:href|src)=")(/(?!/)[^"?#]+\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico))(")', re.I)
 
+VIDEO_SHORTCODE = re.compile(r'\{\{<\s*video\s+(?:src=)?["\']?([^"\'\s>]+)[^>]*>\}\}')
 _REL = re.compile(r'(\b(?:src|href|poster)=")(?!/|#|[a-z][a-z0-9+.-]*:)([^"]+)(")')
 
 
@@ -661,8 +662,10 @@ class Builder:
             return page.term or page.title
 
         from .images import Images
+        from .posters import Posters
 
         self.images = Images(self)
+        self.posters = Posters(self.ws.build_dir / 'cache')
         env.filters.update(
             rel_url=rel_url,
             abs_url=abs_url,
@@ -686,8 +689,40 @@ class Builder:
             toc=toc,
             ics_date=ics_date,
         )
-        env.globals.update(glyph=glyphs.for_site(self.site_dir).inline, site=None, pressroom={'name': identity.NAME, 'url': identity.HOME})
+        env.globals.update(picture=self.picture, glyph=glyphs.for_site(self.site_dir).inline, site=None, pressroom={'name': identity.NAME, 'url': identity.HOME})
         return env
+
+    #: front-matter lists that hold a page's pictures and videos
+    MEDIA_KEYS = ('panels', 'media', 'videos', 'gallery', 'portrait')
+
+    def picture(self, page) -> str:
+        """A page's one picture, for lists and shared links: thumb, image or cover when set, else the first
+        video's poster, else the picture its video site shows for it, else its first picture."""
+        if page is None:
+            return ''
+        p = page.params
+        for key in ('thumb', 'image', 'cover'):
+            if p.get(key):
+                return page.asset(p[key])
+        items: list = []
+        for key in self.MEDIA_KEYS:
+            v = p.get(key)
+            items += v if isinstance(v, list) else [v] if v else []
+        for m in VIDEO_SHORTCODE.finditer(page.body or ''):
+            poster = re.search(r'poster=["\']([^"\']+)', m.group(0))
+            items.append({'src': m.group(1), 'poster': poster.group(1) if poster else ''})
+        for m in items:
+            m = m if isinstance(m, dict) else {'src': str(m)}
+            src = str(m.get('src') or '')
+            if m.get('poster'):
+                return page.asset(m['poster'])
+            if embeds.find(src):
+                found = self.posters.of(src)
+                if found:
+                    return found
+            elif re.search(r'\.(png|jpe?g|webp|gif|avif)$', src, re.I):
+                return page.asset(src)
+        return ''
 
     def template_for(self, p: Page) -> str:
         names: list[str] = []

@@ -213,3 +213,36 @@ def test_sftp_stops_without_an_answer(make, sftp_server):
     assert publish(project, log=said.append) == 1 and 'known_hosts' in said[-1]
     said.clear()
     assert publish(project, log=said.append, ask=lambda q, secret: 'wrong' if secret else 'yes') == 1 and 'password' in said[-1]
+
+
+def test_platform_marks_are_put_in_a_site(make):
+    import io
+    import json
+    import tarfile
+
+    project, _ = make('standard')
+    box = io.BytesIO()
+    with tarfile.open(fileobj=box, mode='w:gz') as tar:
+        def put(name, text):
+            data = text.encode()
+            info = tarfile.TarInfo(f'package/{name}')
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        put('data/simple-icons.json', json.dumps([{'slug': 'kofi', 'title': 'Ko-fi', 'guidelines': 'https://more.ko-fi.com/brand-assets'},
+                                                   {'slug': 'discord', 'title': 'Discord', 'source': 'https://discord.com/branding'}]))
+        for slug in ('kofi', 'discord'):
+            put(f'icons/{slug}.svg', '<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>T</title><path d="M2 2h20v20H2z"/></svg>')
+    fetched = []
+
+    def fetch():
+        fetched.append(1)
+        return '1.0', box.getvalue()
+
+    added, kept, missing = glyphs.install_brands(project.site_dir, ['ko-fi', 'discord', 'linkedin'], fetch=fetch)
+    assert (added, kept, missing) == (['discord', 'ko-fi'], [], ['linkedin'])
+    notes = (project.site_dir / 'glyphs' / 'brands' / 'SOURCES.txt').read_text()
+    assert 'ko-fi\thttps://more.ko-fi.com/brand-assets (Simple Icons 1.0)' in notes and 'title' not in (project.site_dir / 'glyphs/brands/ko-fi.svg').read_text()
+    assert glyphs.install_brands(project.site_dir, ['ko-fi'], fetch=fetch) == ([], ['ko-fi'], []) and len(fetched) == 1, 'kept without asking'
+    assert glyphs.install_brands(project.site_dir, ['ko-fi'], force=True, fetch=fetch)[0] == ['ko-fi']
+    assert (project.site_dir / 'glyphs/brands/SOURCES.txt').read_text().count('ko-fi\t') == 1
+    assert glyphs.for_site(project.site_dir).check() == []

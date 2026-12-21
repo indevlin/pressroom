@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
-from . import embeds, youtube
+from . import embeds, posters, youtube
 from .docfile import DocFile
 
 VERSION = 1
@@ -261,9 +261,7 @@ class Importer:
 
     def media(self, doc: DocFile, scene: Scene, links: list[str], film: bool, notes: list[str]) -> None:
         key = self.type.media.key if self.type.media else ''
-        poster = self.copy(scene, (scene.poster or {}).get('file'), doc)
-        if poster and not doc.data.get('thumb'):
-            doc.data['thumb'] = poster
+        still = (scene.poster or {}).get('file')
         if not key:
             return
         films = [f for f in scene.films or [] if f.get('file')]
@@ -284,9 +282,14 @@ class Importer:
                 notes.append('its film is not rendered')
         elif pictures and not films:
             fresh = [{'src': n, 'alt': str(p.get('alt') or '')} for p in pictures if (n := self.copy(scene, p['file'], doc))]
-        for m in fresh if poster else []:
-            if not m['src'].lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
-                m['poster'] = poster
+        # YouTube and Vimeo give their own picture; a film file or another site's video takes the scene's
+        poster = ''
+        for m in fresh if still else []:
+            e = embeds.find(m['src'])
+            if not m['src'].lower().endswith(('.png', '.jpg', '.jpeg', '.webp')) and not (e and e.service in posters.ORIGINS):
+                poster = poster or self.copy(scene, still, doc)
+                if poster:
+                    m['poster'] = poster
         before = [m if isinstance(m, dict) else {'src': str(m), 'alt': ''} for m in doc.data.get(key) or []]
         if not fresh:
             if not before:

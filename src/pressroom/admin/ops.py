@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from .. import csp, embeds, glyphs, schedule
+from .. import csp, embeds, glyphs, posters, schedule
 from ..build import Builder
 from ..content import Page, load_content, urlize
 from ..deploy import Copy, Server, Status, push, server_for
@@ -150,6 +150,8 @@ class Ops:
                 data[f.key] = self.next_number(ctype)
             elif f.kind == 'media':
                 data[f.key] = []
+            elif f.kind == 'picture' and not f.default:
+                continue
             elif isinstance(f.default, str) and '{date' in f.default and when is None:
                 data[f.key] = ''
             else:
@@ -186,7 +188,7 @@ class Ops:
     def add_media(self, path: Path, files, poster: str = '') -> list[str]:
         """Copies files in beside a bundle's index.md and lists them in its media field, with any video links.
 
-        ``poster`` is the picture for the videos added, and the page's thumbnail.
+        ``poster`` is the picture for the videos added.
         """
         doc = DocFile.read(path)
         if path.stem != 'index':
@@ -224,10 +226,20 @@ class Ops:
                 if cover and (embeds.find(m['src']) or m['src'].lower().endswith(VIDEO)):
                     m['poster'] = cover
             doc.data[ctype.media.key] = listed + fresh
-            if cover and not doc.data.get('thumb'):
-                doc.data['thumb'] = cover
             doc.write()
         return added
+
+    def bring_picture(self, path: Path, file) -> str:
+        """Copies a picture in beside a bundle's index.md. Its name there."""
+        src = Path(file).expanduser()
+        if path.stem != 'index':
+            raise OpError(f'{path.name} is a single file; only a page with its own folder holds pictures')
+        if not src.is_file() or src.suffix.lower() not in IMAGE:
+            raise OpError(f'{src.name}: not a picture')
+        name = re.sub(r'[^\w.-]+', '-', src.name)
+        if src.resolve() != (path.parent / name).resolve():
+            shutil.copy2(src, path.parent / name)
+        return name
 
     def set_key(self, path: Path, key: str, value: Any) -> None:
         put_key(path, key, value)
@@ -317,9 +329,8 @@ class Ops:
         player = embeds.find(value, self.site.base_url)
         if player:
             n.add('frame-src', player.origin, f'the {player.name} player in {slug}')
-            if player.service == 'youtube':
-                for o in csp.YOUTUBE_IMAGES:
-                    n.add('img-src', o, 'YouTube posters')
+            for o in posters.ORIGINS.get(player.service, ()):
+                n.add('img-src', o, f'{player.name} posters')
             return
         o = csp.origin(value)
         if o and (key in self.IMAGE_KEYS or re.search(r'\.(png|jpe?g|webp|gif|avif|svg)(\?|$)', value, re.I)):
@@ -351,8 +362,8 @@ class Ops:
                             problems.append(f'{item.slug}: {src} has no alt text')
                         player = embeds.find(src, self.site.base_url)
                         if player:
-                            if not (isinstance(m, dict) and m.get('poster')) and not item.page.params.get('thumb'):
-                                problems.append(f'{item.slug}: the {player.name} video has no poster, so lists and shared links have no picture')
+                            if player.service not in posters.ORIGINS and not (isinstance(m, dict) and m.get('poster')) and not item.page.params.get('thumb'):
+                                problems.append(f'{item.slug}: {player.name} gives no picture for its videos and this one has no poster, so lists and shared links have none')
                         elif str(src).startswith(('http://', 'https://')):
                             problems.append(f'{item.slug}: {src} is not a link to a video it can show')
             if item.state in ('scheduled', 'draft', 'waiting'):

@@ -72,7 +72,7 @@ def test_the_walkthrough(tmp_path, monkeypatch, capsys):
     ops = Ops('strip', Project.find(Path.cwd()), Config())
     tide = ops.find('Low tide')
     assert [i.state for i in ops.items('comic')] == ['scheduled', 'scheduled'] and tide.publish.astimezone(ops.tz).weekday() == 3
-    assert tide.page.params['thumb'] == 'low-tide.jpg' and tide.page.params['characters'] == ['Hana', 'Otto']
+    assert tide.page.params['panels'][0]['poster'] == 'low-tide.jpg' and 'thumb' not in tide.page.params and tide.page.params['characters'] == ['Hana', 'Otto']
     assert main(next(s for s in steps if s[0] == 'schedule')) == 0
     problems = [p for p in ops.check() if 'alt text' not in p]
     assert problems == []

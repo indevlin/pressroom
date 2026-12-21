@@ -1,7 +1,7 @@
 {#- A project's cover and name. Expects `p` and `level`. -#}
 <li class="work-card">
   <a href="{{ p.url|rel_url }}">
-    <span class="work-cover">{% if p.params.cover %}<img src="{{ p.asset(p.params.cover)|rel_url }}" alt="" loading="lazy">{% endif %}</span>
+    <span class="work-cover">{% set pic = picture(p) %}{% if pic %}<img src="{{ pic|rel_url }}" alt="" loading="lazy">{% endif %}</span>
     <span class="work-name"><h{{ level }} class="work-title">{{ p.link_title }}</h{{ level }}>
     <span class="work-meta">{{ [p.params.client, p.params.year]|select|join(' · ') }}</span></span>
   </a>

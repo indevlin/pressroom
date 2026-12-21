@@ -66,7 +66,7 @@ def test_a_project_becomes_pages(project, make):
     assert DocFile.read(cast).data['role'] == 'pilot' and (cast.parent / 'ada.png').is_file()
     one, two = (importer.bring(s, 'https://www.youtube.com/@strip') for s in found.scenes)
     data = DocFile.read(one.path).data
-    assert data['panels'] == [{'src': 'https://youtu.be/ccccccccccc', 'alt': 'Water goes out.', 'poster': 'paperwork-poster.jpg'}]
+    assert data['panels'] == [{'src': 'https://youtu.be/ccccccccccc', 'alt': 'Water goes out.'}] and not (one.path.parent / 'paperwork-poster.jpg').exists()
     assert data['episode'] == 1 and data['characters'] == ['Ada'] and data['transcript'].startswith('**Ada:**') and data['cutaway'] == 'strip/paperwork'
     assert DocFile.read(two.path).data['panels'][0]['src'] == 'https://www.youtube.com/watch?v=aaaaaaaaaaa'
     assert [p for p in ops.check() if 'no publish time' not in p] == []

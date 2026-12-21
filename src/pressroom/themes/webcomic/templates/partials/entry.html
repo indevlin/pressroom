@@ -1,9 +1,8 @@
 {#- One episode in a list. Expects `p`. -#}
-{% set first = (p.params.panels or [{}])[0] %}
-{% set thumb = p.asset(p.params.thumb or (first.poster if first is mapping) or (first.src if first is mapping else first)) %}
+{% set thumb = picture(p) %}
 <li class="entry">
   <a href="{{ p.url|rel_url }}">
-    <span class="thumb">{% if thumb and not thumb|embed and not thumb.lower().endswith(('.mp4', '.webm', '.mov')) %}{% set sizes = thumb|srcset %}<img src="{{ thumb|rel_url }}"{% if sizes %} srcset="{{ sizes }}" sizes="240px"{% endif %} alt="" loading="lazy">{% endif %}</span>
+    <span class="thumb">{% if thumb %}{% set sizes = thumb|srcset %}<img src="{{ thumb|rel_url }}"{% if sizes %} srcset="{{ sizes }}" sizes="240px"{% endif %} alt="" loading="lazy">{% endif %}</span>
     <span class="entry-text"><strong>{{ p.title }}</strong>
     <span>Episode {{ p.params.episode or p.number }}{% if p.date %}, {{ p.date|date_long }}{% endif %}</span>
     {% if p.description %}<span>{{ p.description }}</span>{% endif %}</span>

@@ -69,6 +69,12 @@ def test_what_is_typed_is_saved(window):
     data = DocFile.read(item.path).data
     assert (data['title'], data['storyline'], data['panels']) == ('The kettle', 'Arrival', [{'src': 'one.png', 'alt': 'A kettle'}])
     assert str(data['publish']).startswith('2027-02-03 10:30') and data['characters'] == ['Ada', 'Mo']
+    assert 'thumb' not in data, 'a blank thumbnail is not written'
+    panel.inputs['thumb'].setText('one.png')
+    assert panel.dirty and panel.save()
+    assert DocFile.read(item.path).data['thumb'] == 'one.png'
+    panel.inputs['thumb'].setText('')
+    assert panel.save() and 'thumb' not in DocFile.read(item.path).data
 
 
 def test_unsaved_changes_are_asked_about(window, monkeypatch):

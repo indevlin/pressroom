@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 @pytest.fixture(autouse=True)
 def own_settings(tmp_path, monkeypatch):
     monkeypatch.setenv('PRESSROOM_CONFIG_DIR', str(tmp_path / 'settings'))
+    monkeypatch.setenv('PRESSROOM_OFFLINE', '1')
 
 
 @pytest.fixture

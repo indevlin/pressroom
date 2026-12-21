@@ -3,7 +3,7 @@
 {%- set shown = page.term or page.title -%}
 {%- set page_title = site.title if page.is_home else (shown ~ " | " ~ site.title) -%}
 {%- set desc = page.description or (page.summary|plainify) or site.config.description -%}
-{%- set img = page.asset(page.params.image or page.params.thumb) or site.params.image or '' -%}
+{%- set img = (picture(page) if page.is_page else '') or site.params.image or '' -%}
 <!DOCTYPE html>
 <html lang="{{ site.language or 'en' }}">
 <head>

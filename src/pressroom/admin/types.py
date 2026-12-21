@@ -27,7 +27,9 @@ from typing import Any, Optional
 
 from ..build import theme_chain, theme_info
 
-KINDS = ('text', 'number', 'date', 'list', 'flag', 'media', 'sequence')
+KINDS = ('text', 'number', 'date', 'list', 'flag', 'media', 'sequence', 'picture')
+#: added to every type with a media field that has none of its own
+THUMB = {'key': 'thumb', 'label': 'Thumbnail', 'kind': 'picture'}
 
 
 @dataclass
@@ -81,6 +83,8 @@ def load(project, config) -> dict[str, ContentType]:
     out = {}
     for key, data in raw.items():
         fields = [Field(**{k: v for k, v in f.items() if k in Field.__dataclass_fields__}) for f in data.get('fields', [])]
+        if any(f.kind == 'media' for f in fields) and not any(f.key == 'thumb' for f in fields):
+            fields.append(Field(**THUMB))
         for f in fields:
             if f.kind not in KINDS:
                 raise ValueError(f'type {key}: field {f.key} has unknown kind {f.kind!r}')

@@ -12,6 +12,6 @@
   {% if b.address %}<dt>Address</dt><dd>{{ b.address|trim|e|replace('\n', '<br>'|safe) }}</dd>{% endif %}
   {% if b.hours %}<dt>Hours</dt><dd>{{ b.hours }}</dd>{% endif %}
   {% for k in keys %}{% set url = site.social.get(k) %}{% if url %}
-  <dt>{{ names.get(k|lower, k|humanize) }}</dt><dd><a href="{{ url }}" rel="noopener">{{ url|replace('https://', '')|replace('www.', '')|trim('/') }}</a></dd>
+  <dt>{{ glyph({"kofi": "ko-fi"}.get(k|lower, k|lower)) }} {{ names.get(k|lower, k|humanize) }}</dt><dd><a href="{{ url }}" rel="noopener">{{ url|replace('https://', '')|replace('www.', '')|trim('/') }}</a></dd>
   {% endif %}{% endfor %}
 </dl>

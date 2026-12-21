@@ -364,6 +364,22 @@ def cmd_glyphs(a, ops: Ops) -> int:
         if not problems:
             ok(f'{len(own.names())} glyphs')
         return 1 if problems else 0
+    if a.action == 'brands':
+        try:
+            added, kept, missing = glyphs.install_brands(ops.project.site_dir, a.names, a.force)
+        except glyphs.GlyphError as exc:
+            fail(str(exc))
+            return 2
+        except OSError as exc:
+            fail(f'could not fetch the marks: {exc}')
+            return 1
+        if added:
+            ok(f'added {len(added)}: {", ".join(added)}')
+        if kept:
+            print(f'already there, kept (--force replaces them): {", ".join(kept)}')
+        for n in missing:
+            warn(f'{n}: not in the package; take it from its owner\'s kit with: pressroom glyphs brand {n} FILE.svg --kit URL')
+        return 0
     if a.action == 'brand':
         if len(a.names) != 2:
             fail('glyphs brand needs a name and the file from the owner\'s brand kit')
@@ -649,7 +665,7 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('title')
     p.add_argument('--set', action='append', metavar='KEY=VALUE', help='a front matter field; repeatable')
     p.add_argument('--media', nargs='+', metavar='FILE', help='images or video to copy in, or YouTube links')
-    p.add_argument('--poster', metavar='IMAGE', help="the video's still picture, and the thumbnail")
+    p.add_argument('--poster', metavar='IMAGE', help="the videos' still picture; YouTube and Vimeo videos have their own without it")
     p.add_argument('--publish', metavar='WHEN', help='now, 2027-01-07 or "2027-01-07 09:00"')
     p.add_argument('--folder', metavar='FOLDER', help='where in content/, if not at its top or in the type\'s own folder')
     p.add_argument('--draft', action='store_true')
@@ -657,7 +673,7 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p = add('add', cmd_add, 'copy images or video into a page, or list a YouTube link')
     p.add_argument('page')
     p.add_argument('files', nargs='+')
-    p.add_argument('--poster', metavar='IMAGE', help="the video's still picture, and the thumbnail")
+    p.add_argument('--poster', metavar='IMAGE', help="the videos' still picture; YouTube and Vimeo videos have their own without it")
     p = add('list', cmd_list, 'list pages with their state and publish time')
     p.add_argument('section', nargs='?')
     p.add_argument('--state', choices=list(COLOURS))
@@ -705,9 +721,10 @@ def parser(program: str = SLUG, hosted: bool = False) -> argparse.ArgumentParser
     p.add_argument('key', nargs='?')
     p.add_argument('value', nargs='?')
     p = add('glyphs', cmd_glyphs, 'the icons pages can use; add draws one as a file')
-    p.add_argument('action', nargs='?', choices=['list', 'add', 'check', 'brand'], default='list')
-    p.add_argument('names', nargs='*', help='list: parts of a name; add: names; brand: a name and the SVG from its owner\'s brand kit')
+    p.add_argument('action', nargs='?', choices=['list', 'add', 'check', 'brand', 'brands'], default='list')
+    p.add_argument('names', nargs='*', help='list: parts of a name; add: names; brand: a name and the SVG from its owner\'s brand kit; brands: platforms (default: all of them)')
     p.add_argument('--kit', metavar='URL', help="brand: the brand kit's address, noted beside the mark")
+    p.add_argument('--force', action='store_true', help='brands: replace marks already in the site')
     p.add_argument('--colour', '--color', help='add: #rrggbb (default: the colour of the text around it)')
     p.add_argument('--size', type=int, help='add: pixels')
     p = add('catalog', cmd_catalog, 'the things you make, sell or publish')
