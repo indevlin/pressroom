@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from ...plugin import SitePlugin
-from .model import BRAND_FILE, Brand, problems
+from .model import BRAND_FILE, Brand, problems, start
 
 
 def load(ws) -> Optional[Brand]:
@@ -20,19 +20,7 @@ class BrandPlugin(SitePlugin):
     glyph = 'palette'
 
     def initialise(self, ws) -> None:
-        folder = ws.brand_dir
-        (folder / 'logo').mkdir(parents=True, exist_ok=True)
-        (folder / 'fonts').mkdir(exist_ok=True)
-        if not (folder / BRAND_FILE).exists():
-            from .model import DEFAULTS
-
-            b = Brand(
-                name=ws.profile.name,
-                colors=dict(DEFAULTS),
-                fonts={'primary': 'system-ui, -apple-system, "Segoe UI", sans-serif', 'mono': 'ui-monospace, SFMono-Regular, monospace'},
-            )
-            b.save(folder / BRAND_FILE)
-            b.write_css()
+        start(ws.brand_dir, ws.profile.name)
 
     def write_assets(self, ws, builder) -> None:
         brand = load(ws)

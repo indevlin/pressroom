@@ -16,25 +16,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from indevlin.conduits.pressroom.site import Owner, locate
+
 from .config import SITE_FILE, SiteConfig
 from .plugin import installed
 
 
 class ProjectError(ValueError):
     pass
-
-
-@dataclass
-class Owner:
-    """site.toml [owner]: who the site belongs to, for the business shortcode."""
-
-    name: str = ''
-    legal_name: str = ''
-    email: str = ''
-    phone: str = ''
-    address: str = ''
-    hours: str = ''
-    social: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -87,10 +76,7 @@ class Project:
 
     @staticmethod
     def locate(folder: Path) -> Optional[Path]:
-        for path in (folder / 'site' / SITE_FILE, folder / SITE_FILE):
-            if path.is_file():
-                return path
-        return None
+        return locate(folder)
 
     @classmethod
     def open(cls, folder: Path) -> 'Project':

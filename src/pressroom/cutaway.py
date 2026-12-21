@@ -1,6 +1,6 @@
 """Pages from what Cutaway publishes. docs/cutaway.md shows it from the user's side.
 
-Cutaway writes two JSON files; their format is its docs/format.md:
+Cutaway writes two JSON files, defined in indevlin-conduits:
 
     PROJECT/cutaway.json                              cast, channels and the scenes
     PROJECT/scenes/SCENE/render/SCENE.cutaway.json    one scene: films, addresses, poster, transcript
@@ -10,7 +10,6 @@ Paths in either are relative to the file they are in.
 
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import urllib.request
@@ -20,98 +19,20 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
+from indevlin.conduits.cutaway.manifest import PROJECT, SCENE, VERSION, Found, Scene, read  # noqa: F401
+from indevlin.conduits.cutaway.manifest import ManifestError as CutawayError
+from indevlin.conduits.cutaway.manifest import read_json as _read_json
+from indevlin.conduits.cutaway.manifest import scene as scene_file  # noqa: F401
+
 from . import embeds, posters, youtube
 from .docfile import DocFile
 
-VERSION = 1
-PROJECT, SCENE = 'cutaway-project', 'cutaway-scene'
+
 Fetch = Callable[[str], str]
 
 
-class CutawayError(ValueError):
-    pass
-
-
-@dataclass
-class Scene:
-    path: Path
-    data: dict
-
-    def __getattr__(self, key):
-        if key.startswith('_'):
-            raise AttributeError(key)
-        return self.data.get(key)
-
-    @property
-    def id(self) -> str:
-        return str(self.data['scene']['id'])
-
-    @property
-    def key(self) -> str:
-        """What a page keeps, to be found again."""
-        return f'{self.data["project"]["id"]}/{self.id}'
-
-    @property
-    def title(self) -> str:
-        return str(self.data['scene'].get('title') or self.id)
-
-    @property
-    def number(self) -> int:
-        return int(self.data['scene'].get('number') or 0)
-
-    def file(self, name) -> Optional[Path]:
-        """A file the manifest names, if it is there and inside the scene's project."""
-        if not name:
-            return None
-        p = (self.path.parent / str(name)).resolve()
-        return p if p.is_file() and p.is_relative_to(self.path.resolve().parents[3] if len(self.path.parents) > 3 else self.path.parent) else None
-
-    @property
-    def transcript(self) -> str:
-        p = self.file((self.data.get('transcript') or {}).get('file'))
-        return p.read_text(encoding='utf-8').strip() if p else ''
-
-
-@dataclass
-class Found:
-    scenes: list[Scene] = field(default_factory=list)
-    project: dict = field(default_factory=dict)
-    folder: Optional[Path] = None
-
-
 def read_json(path: Path, kind: str) -> dict:
-    try:
-        data = json.loads(path.read_text(encoding='utf-8'))
-    except (OSError, ValueError) as exc:
-        raise CutawayError(f'{path}: {exc}') from exc
-    if not isinstance(data, dict) or data.get('format') != kind:
-        raise CutawayError(f'{path} is not a {kind} file')
-    if int(data.get('version', 0)) > VERSION:
-        raise CutawayError(f'{path} is version {data["version"]}, newer than this program reads ({VERSION}): update it')
-    return data
-
-
-def scene_file(path: Path) -> Scene:
-    data = read_json(path, SCENE)
-    if not (data.get('scene') or {}).get('id') or not (data.get('project') or {}).get('id'):
-        raise CutawayError(f'{path} does not say which scene it is')
-    return Scene(path, data)
-
-
-def read(where: Path) -> Found:
-    """A project's folder, a scene's, or either JSON file."""
-    where = Path(where).expanduser()
-    if where.is_file() and where.name != 'cutaway.json':
-        return Found([scene_file(where)])
-    folder = where.parent if where.is_file() else where
-    if (folder / 'cutaway.json').is_file():
-        data = read_json(folder / 'cutaway.json', PROJECT)
-        scenes = [scene_file(p) for p in (folder / str(s) for s in data.get('scenes') or []) if p.is_file()]
-        return Found(sorted(scenes, key=lambda s: (s.number, s.id)), data, folder)
-    files = sorted([*folder.glob('*.cutaway.json'), *folder.glob('render/*.cutaway.json')])
-    if not files:
-        raise CutawayError(f'nothing published from Cutaway in {folder}: run cutaway export there first')
-    return Found([scene_file(p) for p in files])
+    return _read_json(path, kind)
 
 
 # ── addresses ──────────────────────────────────────────────────────────────────────────────

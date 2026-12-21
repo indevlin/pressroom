@@ -6,6 +6,12 @@ Last updated: 20261221
 
 ## Unreleased
 
+### Changed: formats defined in indevlin-conduits
+- site.toml, front matter, page addresses, the catalog, the brand and Cutaway's manifests are defined in [indevlin-conduits](https://github.com/indevlin/indevlin-conduits), a submodule in `vendor/indevlin-conduits`, which Proprietor, Cutaway and Indevlin Game Studio use too. The catalog and the brand are Proprietor's formats; Pressroom shows them on the website and edits them.
+- site.toml, catalog.toml and brand.toml start with `format = 1`, and catalog items keep `format: 1`. A file stamped with a newer format is still read, and is not written over: saving says the program needs updating. Files without a stamp are format 1.
+- A catalog item's page names the materials of its recipe, by label, when it has one; the listing's otherwise. Proprietor used to add that itself.
+- The terminal interface's questions and Help come from indevlin-appkit.
+
 ### Changed: the window is built on indevlin-appkit
 - The window, its look, Help, the `help` command and the debug log come from [indevlin-appkit](https://github.com/indevlin/indevlin-appkit), a submodule in `vendor/indevlin-appkit`, shared with Cutaway, Proprietor and Indevlin Game Studio. Clone with `--recurse-submodules`, or run `git submodule update --init` in a copy that has none.
 - In dark colours the sidebar's icons are drawn light; they were drawn in the light colours' ink. Checkboxes are drawn in the palette's colours, and the drop-down arrow in its muted ink.

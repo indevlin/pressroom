@@ -22,7 +22,7 @@ from datetime import datetime
 
 from ...content import Page
 from ...plugin import HomeBlock, SitePlugin
-from .model import KINDS, Categories, Item, items  # noqa: F401
+from .model import KINDS, Categories, Item, items, shown_materials, to_number  # noqa: F401
 
 LISTING_KEYS = (
     'featured',
@@ -42,18 +42,6 @@ LISTING_KEYS = (
     'order_url',
 )
 DROP = ('format', 'kind', 'mdocket', 'type', 'category', 'materials', 'lines', 'listing', 'id', 'updated', 'summary')
-
-
-def to_number(value):
-    if value in (None, ''):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    text = str(value).replace('$', '').replace(',', '').strip()
-    try:
-        return float(text)
-    except ValueError:
-        return None
 
 
 def default_home(ws) -> list[str]:
@@ -83,7 +71,7 @@ def item_page(it: Item, cats: Categories, host=None) -> Page:
         if not listing.get('blurb') and (data.get('description') or data.get('summary')):
             listing['blurb'] = data.get('description') or data.get('summary')
         params['listing'] = listing
-        params['product'] = {'materials': [str(m) for m in src.get('materials') or []]}
+        params['product'] = {'materials': shown_materials(data)}
         if 'date' not in params and data.get('updated'):
             u = data['updated']
             params['date'] = datetime(u.year, u.month, u.day) if hasattr(u, 'year') else u

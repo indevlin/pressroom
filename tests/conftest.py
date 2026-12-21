@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'vendor' / 'indevlin-appkit' / 'src')]
+sys.path[:0] = [str(ROOT / 'src'), *(str(ROOT / 'vendor' / kit / 'src') for kit in ('indevlin-appkit', 'indevlin-conduits'))]
 
 
 @pytest.fixture(autouse=True)

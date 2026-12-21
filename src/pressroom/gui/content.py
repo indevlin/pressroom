@@ -17,7 +17,7 @@ from ..admin.labels import offered
 from ..admin.ops import IMAGE, VIDEO, OpError, Ops
 from ..admin.types import ContentType, convert
 from ..docfile import DocFile
-from .records import ListEditor
+from indevlin.appkit.gui.records import ListEditor
 from indevlin.appkit.gui.tree import Row, Tree
 from .widgets import ChipEditor, Field, MarkdownEditor, ask_text, button, confirm, discard, empty, hbox, label, warn
 

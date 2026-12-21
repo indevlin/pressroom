@@ -23,8 +23,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..docfile import DocFile
-from ..plugins.catalog.model import DEV, KINDS, NEW, Categories, Item, items, join, split
-from .records import ListEditor, unique
+from ..plugins.catalog.model import DEV, KINDS, NEW, Categories, Item, items, join, save_item, split
+from indevlin.appkit.gui.records import ListEditor, unique
 from indevlin.appkit.gui.tree import Row
 from .widgets import ChipEditor, Field, ImagePicker, MarkdownEditor, button, confirm, hbox, label, warn
 
@@ -237,7 +237,7 @@ class CatalogPanel(ListEditor):
             it.data['category'] = to
             self._place(it, to)
             self._keep_url(it, before)
-            it.doc.write()
+            save_item(it.doc)
             self.current = None
             self.reload()
             self.tree.mark('')
@@ -263,7 +263,7 @@ class CatalogPanel(ListEditor):
         for it in items(self.ws):
             if it.category == old or it.category.startswith(old + '/'):
                 it.data['category'] = new + it.category[len(old) :]
-                it.doc.write()
+                save_item(it.doc)
 
     def new_category(self) -> None:
         dlg = CategoryDialog(self, self.cats, under=self.selected_category())
@@ -616,7 +616,7 @@ class CatalogPanel(ListEditor):
         d.body = self.f_body.text()
         self._place(it, category)
         self._keep_url(it, self.was_at)
-        d.write()
+        save_item(d)
         self.was_at = it.url(self.cats)
 
     def _save_software(self, d: DocFile) -> None:
@@ -721,7 +721,7 @@ class CatalogPanel(ListEditor):
         else:
             data.update({'id': path.stem, 'listing': {}})
         d = DocFile(path=path, data=data, body='')
-        d.write()
+        save_item(d)
         return Item(d, self.ws.records('catalog'))
 
     def view(self):

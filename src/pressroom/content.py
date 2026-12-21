@@ -17,69 +17,12 @@ also reachable as ``page.params``.
 from __future__ import annotations
 
 import datetime as dt
-import re
-import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-import yaml
-
-
-def urlize(text: str) -> str:
-    """Lower case, spaces to hyphens, punctuation dropped."""
-    text = unicodedata.normalize('NFKC', str(text)).strip().lower()
-    text = re.sub(r'\s+', '-', text)
-    return re.sub(r'[^\w\-.~]', '', text)
-
-
-def humanize(text: str) -> str:
-    text = re.sub(r'[-_]+', ' ', str(text)).strip()
-    return text[:1].upper() + text[1:]
-
-
-def truthy(value: Any) -> bool:
-    if isinstance(value, str):
-        return value.strip().lower() in ('true', 'yes', '1', 'on')
-    return bool(value)
-
-
-def as_datetime(value: Any) -> Optional[dt.datetime]:
-    if value in (None, ''):
-        return None
-    if isinstance(value, dt.datetime):
-        return value
-    if isinstance(value, dt.date):
-        return dt.datetime(value.year, value.month, value.day)
-    text = str(value).strip()
-    for fmt in ('%Y-%m-%dT%H:%M:%S%z', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d'):
-        try:
-            return dt.datetime.strptime(text[:25] if '%z' in fmt else text[:19], fmt)
-        except ValueError:
-            continue
-    try:
-        return dt.datetime.fromisoformat(text)
-    except ValueError:
-        return None
-
-
-def split_front_matter(text: str) -> tuple[dict, str]:
-    if text.startswith('﻿'):
-        text = text[1:]
-    if text.startswith('---'):
-        m = re.match(r'^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)', text, re.S)
-        if m:
-            data = yaml.safe_load(m.group(1)) or {}
-            return (data if isinstance(data, dict) else {}), text[m.end() :]
-        if re.match(r'^---[ \t]*\r?\n---[ \t]*(\r?\n|$)', text):
-            return {}, re.sub(r'^---[ \t]*\r?\n---[ \t]*\r?\n?', '', text)
-    if text.startswith('+++'):
-        import tomllib
-
-        m = re.match(r'^\+\+\+\r?\n(.*?)\r?\n\+\+\+[ \t]*(?:\r?\n|$)', text, re.S)
-        if m:
-            return tomllib.loads(m.group(1)), text[m.end() :]
-    return {}, text
+from indevlin.conduits.common.text import as_datetime, humanize, split_front_matter, truthy, urlize  # noqa: F401
+from indevlin.conduits.pressroom import pages as _pages
 
 
 @dataclass(eq=False)
@@ -234,19 +177,7 @@ class Page:
 
 def _page_path(rel: Path, params: dict) -> tuple[str, str]:
     """(url path, explicit output file) for a content file."""
-    if params.get('url'):
-        url = '/' + str(params['url']).lstrip('/')
-        if not url.endswith('/') and '.' in url.rsplit('/', 1)[-1]:
-            return url, url
-        return (url if url.endswith('/') else url + '/'), ''
-    parts = list(rel.parent.parts)
-    if rel.stem == '_index':
-        return ('/' + '/'.join(parts) + '/').replace('//', '/'), ''
-    if rel.stem == 'index' and parts:
-        parts[-1] = str(params.get('slug') or parts[-1])
-        return '/' + '/'.join(parts) + '/', ''
-    slug = str(params.get('slug') or rel.stem)
-    return '/' + '/'.join([*parts, slug]) + '/', ''
+    return _pages.address(rel, params)
 
 
 def load_file(path: Path, rel: Path) -> Page:

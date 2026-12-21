@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,11 +7,11 @@ name = "pressroom"
 dynamic = ["version"]
 description = "Static sites with themes, categories and scheduled publishing, and the client that runs them"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Indevlin, LLC" }]
 classifiers = [
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
@@ -37,7 +37,7 @@ Changelog = "https://github.com/indevlin/pressroom/blob/main/CHANGELOG.md"
 pressroom = "pressroom.admin.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src", "vendor/indevlin-appkit/src"]
+where = ["src", "vendor/indevlin-appkit/src", "vendor/indevlin-conduits/src"]
 
 [tool.setuptools.package-data]
 pressroom = ["assets/**/*", "themes/**/*", "host/*", "plugins/**/templates/**/*", "plugins/**/static/**/*"]
@@ -48,7 +48,7 @@ version = { file = "version" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "vendor/indevlin-appkit/src"]
+pythonpath = ["src", "vendor/indevlin-appkit/src", "vendor/indevlin-conduits/src"]
 
 [tool.ruff]
 line-length = 150

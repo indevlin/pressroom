@@ -17,7 +17,9 @@ from pressroom.admin.ops import Ops  # noqa: E402
 from pressroom.docfile import DocFile  # noqa: E402
 from indevlin.appkit.gui import threads  # noqa: E402
 
-from pressroom.gui import records, shell  # noqa: E402
+from indevlin.appkit.gui import records  # noqa: E402
+
+from pressroom.gui import shell  # noqa: E402
 from pressroom.gui.main import MainWindow  # noqa: E402
 from pressroom.gui.look import start  # noqa: E402
 

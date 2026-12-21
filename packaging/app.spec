@@ -10,20 +10,21 @@ ROOT = Path(SPECPATH).parent
 SRC = ROOT / 'src'
 PACKAGE = SRC / 'pressroom'
 KIT = ROOT / 'vendor' / 'indevlin-appkit' / 'src'
+CONDUITS = ROOT / 'vendor' / 'indevlin-conduits' / 'src'
 NAME = 'Pressroom'
-sys.path[:0] = [str(SRC), str(KIT)]
+sys.path[:0] = [str(SRC), str(KIT), str(CONDUITS)]
 
 datas = [(str(p), str(Path('pressroom') / p.parent.relative_to(PACKAGE))) for p in PACKAGE.rglob('*') if p.is_file() and p.suffix not in ('.py', '.pyc')]
 datas += [(str(ROOT / 'version'), 'pressroom'), (str(ROOT / 'docs'), 'pressroom/docs'), (str(ROOT / 'THIRD-PARTY-NOTICES.md'), 'pressroom')]
 datas += [(str(p), 'indevlin/appkit/gui/icons') for p in (KIT / 'indevlin' / 'appkit' / 'gui' / 'icons').glob('*.svg')]
 datas += collect_data_files('tzdata')
 hidden = ['PySide6.QtSvg']
-for name in ('pressroom', 'indevlin.appkit', 'mdit_py_plugins', 'rich', 'paramiko'):
+for name in ('pressroom', 'indevlin.appkit', 'indevlin.conduits', 'mdit_py_plugins', 'rich', 'paramiko'):
     hidden += collect_submodules(name)
 more_datas, binaries, more_hidden = collect_all('textual')
 
 a = Analysis(
-    [str(ROOT / 'packaging' / 'entry.py')], pathex=[str(SRC), str(KIT)], binaries=binaries, datas=datas + more_datas, hiddenimports=hidden + more_hidden,
+    [str(ROOT / 'packaging' / 'entry.py')], pathex=[str(SRC), str(KIT), str(CONDUITS)], binaries=binaries, datas=datas + more_datas, hiddenimports=hidden + more_hidden,
     excludes=['tkinter', 'pytest', 'numpy', 'IPython', 'matplotlib'])
 
 # On Linux fonts are found by the system's own libraries: older ones can't read a newer system's settings.
