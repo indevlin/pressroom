@@ -73,7 +73,7 @@ Pressroom can also be part of another application:
 ## Building and testing
 
 ```sh
-git clone https://github.com/indevlin/pressroom.git
+git clone --recurse-submodules https://github.com/indevlin/pressroom.git
 cd pressroom
 scripts/build.sh --deps                # one binary, in dist/
 python3 -m pytest

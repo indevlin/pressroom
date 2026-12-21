@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from ..docfile import DocFile
 from ..plugins.catalog.model import DEV, KINDS, NEW, Categories, Item, items, join, split
 from .records import ListEditor, unique
-from .tree import Row
+from indevlin.appkit.gui.tree import Row
 from .widgets import ChipEditor, Field, ImagePicker, MarkdownEditor, button, confirm, hbox, label, warn
 
 PLATFORMS = ['Linux', 'Windows', 'macOS', 'Android', 'Wear OS', 'iOS', 'Web']

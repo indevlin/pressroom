@@ -11,7 +11,9 @@ import sys
 import time
 from pathlib import Path
 
-from .. import NAME, SLUG, __version__, cutaway, debuglog, glyphs, identity, starter
+from indevlin.appkit import debuglog
+
+from .. import NAME, SLUG, __version__, cutaway, glyphs, identity, starter
 from ..paths import config_dir
 from .. import settings as site_settings
 from ..build import BuildError, Builder, available_themes, theme_info, theme_dir
@@ -581,7 +583,7 @@ def cmd_doctor(_a, ops: Ops) -> int:
 
 
 def cmd_help(a, _cfg) -> int:
-    from ..helpdocs import Book, command
+    from indevlin.appkit.helpdocs import Book, command
     from ..paths import docs
 
     return command(Book(docs(), NAME), a.words, identity.COMMAND)
@@ -589,9 +591,9 @@ def cmd_help(a, _cfg) -> int:
 
 def cmd_gui(a, cfg: Config) -> int:
     try:
-        from ..gui import style
+        from ..gui import look
 
-        style.start(sys.argv[:1], NAME, env=identity.ENV_PREFIX)  # colours first: the window's modules read them as they load
+        look.start(sys.argv[:1])  # colours first: the window's modules read them as they load
         from ..gui.main import run
     except ImportError as exc:
         fail(f'the window needs PySide6: pip install PySide6-Essentials ({exc})')

@@ -6,6 +6,11 @@ Last updated: 20261221
 
 ## Unreleased
 
+### Changed: the window is built on indevlin-appkit
+- The window, its look, Help, the `help` command and the debug log come from [indevlin-appkit](https://github.com/indevlin/indevlin-appkit), a submodule in `vendor/indevlin-appkit`, shared with Cutaway, Proprietor and Indevlin Game Studio. Clone with `--recurse-submodules`, or run `git submodule update --init` in a copy that has none.
+- In dark colours the sidebar's icons are drawn light; they were drawn in the light colours' ink. Checkboxes are drawn in the palette's colours, and the drop-down arrow in its muted ink.
+- For an application that hosts Pressroom, interface 3 (`api.require(3)`): colours, `icon` and `start` are in `indevlin.appkit.gui.style`, with Pressroom's palettes given by importing `pressroom.gui` and `pressroom.gui.look.start(argv)`; `debuglog`, `helpdocs` and `gui.threads`, `gui.tree` and `gui.help` moved to `indevlin.appkit`. `Shell` takes an `indevlin.appkit.App` as `APP` in place of `NAME`, `VERSION`, `ABOUT` and `DISCLAIMER`, and builds its menus from `host_menus()`, `view_entries()` and `help_entries()`.
+
 ### Added
 - `[deploy] csp = "auto"` works out the Content-Security-Policy from what the pages use: YouTube players and posters, other sites' pictures, and `analytics = "cloudflare"`. `check` names each address a hand-written policy blocks and the directive it belongs in.
 - `pressroom server apply`, and **Re-deploy server settings…** in **Publish**, write the server's site configuration again from site.toml, show what changes, test it with Apache and reload; Apache refusing it keeps the old one. `push` says when the server's settings are older than site.toml's.

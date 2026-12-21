@@ -15,7 +15,7 @@ from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import QCheckBox, QColorDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from ..plugins.brand.model import BRAND_FILE, CORE_COLORS, DEFAULTS, Brand, problems
-from . import style
+from indevlin.appkit.gui import style
 from .widgets import Field, Header, button, confirm, empty, hbox, label, scroll, warn
 
 LOGOS = {'mark': 'Mark (icons)', 'lockup': 'Logo with name'}

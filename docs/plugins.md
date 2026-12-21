@@ -46,7 +46,7 @@ it manages. It passes a host: any object with the attributes of
 ```python
 from pressroom import api
 
-api.require(2)  # stops if the interface is another version
+api.require(3)  # stops if the interface is another version
 
 api.panels(host)  # id, title, glyph, group, and a factory(host, window) for the widget
 api.actions(host)  # entries for a menu
@@ -59,7 +59,10 @@ panels, settings, commands and pages of help by moving to a later version of
 Pressroom. `api.API` goes up when a host has to change.
 
 `pressroom.gui.shell.Shell` is the window around the panels: subclass it, and override
-`groups()` and the menus.
+`groups()` and the menus. It is `indevlin.appkit.gui.shell.Shell` with the preview, publishing
+and the Website menu.
+
+Import `pressroom.gui` before anything that reads colours: it gives the shared look its palettes.
 
 Underneath, without any interface:
 
@@ -75,4 +78,4 @@ publish(host)  # scheduled or plain, as site.toml says
 
 `Builder(host, now=...)` builds the site as it is at that moment.
 
-As a submodule, put `src/` on `sys.path`.
+As a submodule, put `src/` and `vendor/indevlin-appkit/src` on `sys.path`.

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional, Protocol
 
 #: Goes up when something here changes in a way a host has to follow.
-API = 2
+API = 3
 
 
 class Window(Protocol):
@@ -107,7 +107,7 @@ def command(host, argv: list[str], program: str, name: str = '') -> int:
 
 
 def book():
-    from .helpdocs import Book
+    from indevlin.appkit.helpdocs import Book
     from .identity import NAME
     from .paths import docs
 

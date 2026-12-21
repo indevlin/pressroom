@@ -80,7 +80,7 @@ def connect(target: Target, ask: Optional[Ask] = None):
     args = {'hostname': host, 'port': port, 'username': user or None, 'key_filename': keys, 'timeout': 20}
     try:
         try:
-            from . import debuglog
+            from indevlin.appkit import debuglog
 
             debuglog.secret(os.environ.get(f'{ENV_PREFIX}_SFTP_PASSWORD'))
             client.connect(**args, password=os.environ.get(f'{ENV_PREFIX}_SFTP_PASSWORD'))

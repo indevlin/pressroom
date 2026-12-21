@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from ..admin.ops import Ops
 from ..deploy import size
 from ..schedule import human
-from . import threads
+from indevlin.appkit.gui import threads
 from .widgets import Header, button, card, confirm, hbox, label, scroll
 
 

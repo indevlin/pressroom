@@ -10,8 +10,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QLineEdit, QListView, Q
 
 from .. import glyphs
 from .brand_panel import Swatch
-from .style import INK, svg_icon
-from . import style
+from indevlin.appkit.gui.style import INK, svg_icon
+from indevlin.appkit.gui import style
 from .widgets import Header, button, card, hbox, label, warn
 
 

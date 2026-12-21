@@ -18,7 +18,7 @@ from ..admin.ops import IMAGE, VIDEO, OpError, Ops
 from ..admin.types import ContentType, convert
 from ..docfile import DocFile
 from .records import ListEditor
-from .tree import Row, Tree
+from indevlin.appkit.gui.tree import Row, Tree
 from .widgets import ChipEditor, Field, MarkdownEditor, ask_text, button, confirm, discard, empty, hbox, label, warn
 
 WHEN = (('live', 'Published'), ('waiting', 'Waiting for the next free time'), ('draft', 'Draft, not published'))

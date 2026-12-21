@@ -15,15 +15,17 @@ from PySide6.QtCore import QDateTime  # noqa: E402
 from pressroom import starter  # noqa: E402
 from pressroom.admin.ops import Ops  # noqa: E402
 from pressroom.docfile import DocFile  # noqa: E402
-from pressroom.gui import records, shell, threads  # noqa: E402
+from indevlin.appkit.gui import threads  # noqa: E402
+
+from pressroom.gui import records, shell  # noqa: E402
 from pressroom.gui.main import MainWindow  # noqa: E402
-from pressroom.gui.style import start  # noqa: E402
+from pressroom.gui.look import start  # noqa: E402
 
 
 @pytest.fixture
 def window(tmp_path, monkeypatch):
     monkeypatch.setenv('PRESSROOM_CONFIG_DIR', str(tmp_path / 'config'))
-    start(['test'], 'test')
+    start(['test'])
     project = starter.create(tmp_path / 'site', 'Larkfield: a comic', 'https://larkfield.example', 'webcomic', 'UTC', ['brand', 'catalog'])
     ops = Ops('x', project)
     Image.new('RGB', (80, 50), '#4a7').save(tmp_path / 'one.png')
@@ -195,7 +197,7 @@ def test_jobs_come_back_on_the_window_thread(window):
 def pages(tmp_path, monkeypatch):
     """The Pages panel of a site with folders in it."""
     monkeypatch.setenv('PRESSROOM_CONFIG_DIR', str(tmp_path / 'config'))
-    start(['test'], 'test')
+    start(['test'])
     project = starter.create(tmp_path / 'site', 'Larkfield', 'https://larkfield.example', 'standard', 'UTC', [])
     for name, text in {
         'projects.md': 'title: Projects', 'projects/garden/plants.md': 'title: Plants\ncategories: [Outdoors/Garden]', 'projects/shed.md': 'title: Shed',

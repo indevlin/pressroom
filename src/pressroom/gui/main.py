@@ -9,15 +9,14 @@ from typing import Optional
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
-from .. import __version__, starter
+from .. import starter
 from ..admin.config import Config, ConfigError
 from ..build import BuildError, available_themes, theme_dir, theme_info
-from ..identity import NAME
+from ..identity import NAME, app
 from ..plugin import BUILT_IN, built_in
 from ..project import Project, ProjectError
+from .look import start
 from .shell import Shell
-from ..legal import DISCLAIMER
-from .style import start
 from .widgets import Field, button, card, empty, hbox, label, warn
 
 
@@ -73,10 +72,7 @@ class NewSite(QDialog):
 
 
 class MainWindow(Shell):
-    NAME = NAME
-    ABOUT = 'Websites, written in Markdown and published on a schedule.\nIndevlin, LLC · indevlin.com'
-    VERSION = __version__
-    DISCLAIMER = DISCLAIMER
+    APP = app()
 
     def __init__(self):
         self.config = Config.load()
@@ -164,7 +160,7 @@ class MainWindow(Shell):
 
 
 def run(site: str = '') -> int:
-    app = start(sys.argv[:1], NAME)
+    qapp = start(sys.argv[:1])
     window = MainWindow()
     try:
         _, project = window.config.open(site)
@@ -174,4 +170,4 @@ def run(site: str = '') -> int:
             print(exc, file=sys.stderr)
             return 1
     window.show()
-    return app.exec()
+    return qapp.exec()

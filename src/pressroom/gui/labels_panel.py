@@ -11,8 +11,8 @@ from PySide6.QtWidgets import QButtonGroup, QComboBox, QDialog, QLineEdit, QList
 from ..admin.labels import Label, Labels
 from ..admin.ops import OpError, Ops
 from .records import ListEditor
-from .style import MUTED
-from .tree import Row
+from indevlin.appkit.gui.style import MUTED
+from indevlin.appkit.gui.tree import Row
 from .widgets import Field, MarkdownEditor, ask_text, button, confirm, hbox, label, warn
 
 

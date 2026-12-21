@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QLineEdit, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
-from .tree import Row, Tree
+from indevlin.appkit.gui.tree import Row, Tree
 from .widgets import Header, button, confirm, hbox, label, scroll, warn
 
 

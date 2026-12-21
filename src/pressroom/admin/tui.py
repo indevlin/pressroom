@@ -542,7 +542,7 @@ class AdminApp(App):
 
         def answered(value) -> None:
             if secret:
-                from .. import debuglog
+                from indevlin.appkit import debuglog
 
                 debuglog.secret(value)
             box.append(value)
