@@ -4,13 +4,15 @@ Last updated: 20261221
 
 ---
 
-## Unreleased
+## Released in 20261221
 
 ### Changed: workflows
 - Tests run on every push to dev, and no longer again on main, which only ever gets what dev has.
 - Release builds only from a tag on a commit main has. A run on a branch, or on a tag main doesn't have, stops before building.
 
-## Released in 20261221
+### Changed: built on
+- indevlin-appkit 20261221
+- indevlin-conduits 20261221
 
 ### Changed: formats defined in indevlin-conduits
 - site.toml, front matter, page addresses, the catalog, the brand and Cutaway's manifests are defined in [indevlin-conduits](https://github.com/indevlin/indevlin-conduits), a submodule in `vendor/indevlin-conduits`, which Proprietor, Cutaway and Indevlin Game Studio use too. The catalog and the brand are Proprietor's formats; Pressroom shows them on the website and edits them.
