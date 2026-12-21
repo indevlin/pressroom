@@ -4,7 +4,7 @@ Last updated: 20261221
 
 ---
 
-## Unreleased
+## Released in 20261221
 
 ### Changed: formats defined in indevlin-conduits
 - site.toml, front matter, page addresses, the catalog, the brand and Cutaway's manifests are defined in [indevlin-conduits](https://github.com/indevlin/indevlin-conduits), a submodule in `vendor/indevlin-conduits`, which Proprietor, Cutaway and Indevlin Game Studio use too. The catalog and the brand are Proprietor's formats; Pressroom shows them on the website and edits them.
