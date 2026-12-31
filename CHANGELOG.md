@@ -1,8 +1,13 @@
 # pressroom CHANGELOG
 
-Last updated: 20261221
+Last updated: 20261231
 
 ---
+
+## Released in 20261231
+
+### Changed: tests
+- The CSP tests ask a policy whether it allows each address, instead of looking for the address in its text. A look-alike host no longer passes, and CodeQL's incomplete URL substring alerts are gone.
 
 ## Released in 20261221
 
