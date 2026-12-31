@@ -1,5 +1,6 @@
 """What a site needs from other sites, and the server settings that send its policy."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -66,9 +67,9 @@ def test_check_names_what_a_written_policy_blocks(make, tmp_path):
     page.write_text(
         '---\ntitle: Hello\nposter: https://img.youtube.com/vi/abc/0.jpg\n---\n{{< video "https://youtu.be/aBcDeFgHiJk" >}}\n', encoding='utf-8'
     )
-    found = [p for p in ops.check() if 'csp blocks' in p]
-    assert any('https://img.youtube.com' in p and 'img-src' in p for p in found)
-    assert not any('youtube-nocookie' in p for p in found)
+    found = {m.groups() for p in ops.check() if (m := re.search(r'csp blocks (\S+) \(.*\): add it to ([a-z-]+),', p))}
+    assert ('https://img.youtube.com', 'img-src') in found
+    assert not any(o == 'https://www.youtube-nocookie.com' for o, _ in found)
 
 
 @posix
@@ -76,7 +77,10 @@ def test_auto_and_apply_and_drift(make, tmp_path):
     ops = site(make, tmp_path, 'csp = "auto"\nanalytics = "cloudflare"\n')
     (ops.content / 'hello.md').write_text('---\ntitle: Hello\n---\n{{< video "https://youtu.be/aBcDeFgHiJk" >}}\n', encoding='utf-8')
     policy = ops.policy()
-    assert 'https://www.youtube-nocookie.com' in policy and 'https://i.ytimg.com' in policy and 'cloudflareinsights' in policy
+    p = csp.parse(policy)
+    assert csp.allows(p, 'frame-src', 'https://www.youtube-nocookie.com/embed/aBcDeFgHiJk')
+    assert csp.allows(p, 'img-src', 'https://i.ytimg.com/vi/aBcDeFgHiJk/hqdefault.jpg')
+    assert csp.allows(p, 'script-src', 'https://static.cloudflareinsights.com/beacon.min.js')
     assert ops.server_drift() == f'the server has no {tmp_path.as_posix()}/sites/t.conf'
     ops.apply_server()
     assert (tmp_path / 'reloaded').exists() and policy in (tmp_path / 'sites' / 't.conf').read_text()

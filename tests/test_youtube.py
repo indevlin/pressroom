@@ -92,4 +92,4 @@ def test_a_video_without_a_poster_shows_the_sites_own(ops, tmp_path, monkeypatch
     (path.parent / 'mine.png').write_bytes(b'png')
     Builder(ops.project, out=out).build()
     assert 'mine.png' in (out / 'comic' / 'index.html').read_text() and hq not in (out / 'comic' / 'index.html').read_text()
-    assert 'https://i.ytimg.com' in csp.auto(ops.needs())
+    assert csp.allows(csp.parse(csp.auto(ops.needs())), 'img-src', hq)
